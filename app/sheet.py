@@ -5,7 +5,7 @@ Streamlit has no element to show a rank inside a group, hence the HTML.
 
 import html
 
-from labels import FAMILIES, INDICATORS, POSITIONS, detail, number
+from labels import FAMILIES, INDICATORS, POSITIONS, STYLES, detail, number
 
 from football_desk.config import Competition
 from football_desk.indicators import MIN_ATTEMPTS, MIN_MINUTES
@@ -209,6 +209,54 @@ def context(sheet: PlayerSheet) -> str:
     )
 
 
+def listed(words: list[str]) -> str:
+    *first, last = words
+    return f"{', '.join(first)} et {last}" if first else last
+
+
+def style_words(sheet: PlayerSheet) -> str:
+    """The three habits that set the player apart most, from the first or last fifth only."""
+    placed = [
+        (standing(row["from_lowest"], row["players"]), key)
+        for key, row in sheet.styles.items()
+        if row["from_lowest"]
+    ]
+    marked = sorted(
+        ((place, key) for place, key in placed if place <= 0.2 or place >= 0.8),
+        key=lambda pair: -abs(pair[0] - 0.5),
+    )
+    if not marked:
+        return "a un style proche de la moyenne de son poste"
+    return listed(
+        [STYLES[key].high if place > 0.5 else STYLES[key].low for place, key in marked[:3]]
+    )
+
+
+def own_style(sheet: PlayerSheet) -> str:
+    if not sheet.styles:
+        return ""
+    name = html.escape(sheet.season["known_as"])
+    alike = ""
+    for row in sheet.similar:
+        if row["reliable"]:
+            other, team = html.escape(row["known_as"]), html.escape(row["team"])
+            share = f"{100 * row['returns']:.0f}{THIN}%"
+            alike += f'<div><dt>{other}<span class="sub">{team}</span></dt><dd>{share}</dd></div>'
+    known = (
+        '<p class="sub">À quelle fréquence le nom revient parmi les cinq plus proches, quand on '
+        "ne regarde que la moitié des matchs, tirée au hasard. Sous 50\u202f%, il n'est pas "
+        "montré.</p>"
+        f"<dl>{alike}</dl>"
+        if alike
+        else '<p class="sub">Aucun nom ne revient assez souvent pour être montré.</p>'
+    )
+    return f"""<section><h2>Son style</h2>
+  <p>Par rapport aux autres {FAMILIES[sheet.season["family"]][1].lower()}, {name}
+  {style_words(sheet)}.</p>
+  <h2 style="margin-top:18px">Ils jouent de façon proche</h2>{known}
+  <p class="sub">Une façon de jouer, pas un niveau.</p></section>"""
+
+
 def render(sheet: PlayerSheet, competition: Competition) -> str:
     season = sheet.season
     role, group = FAMILIES[season["family"]]
@@ -218,7 +266,6 @@ def render(sheet: PlayerSheet, competition: Competition) -> str:
         matches += f" sur {sheet.team_matches}"
     else:
         matches += ", dans plusieurs clubs"
-    missing = competition.scheduled_matches - competition.expected_matches
     return f"""{STYLE}<div class="sheet">
 <section>
   <h1>{html.escape(season["known_as"])}</h1>
@@ -242,6 +289,13 @@ def render(sheet: PlayerSheet, competition: Competition) -> str:
   <section><h2>Où il joue</h2><ul class="spots">{positions(sheet)}</ul></section>
   <section><h2>Pour nuancer</h2><dl>{context(sheet)}</dl></section>
 </div>
+{own_style(sheet)}
+</div>"""
+
+
+def footer(competition: Competition) -> str:
+    missing = competition.scheduled_matches - competition.expected_matches
+    return f"""<div class="sheet">
 <footer>
   <p>Volumes par 90 minutes jouées, temps additionnel compris. Un pourcentage n'est classé qu'à
   partir de {MIN_ATTEMPTS} tentatives. Les postes viennent du schéma de l'équipe, pas du rôle

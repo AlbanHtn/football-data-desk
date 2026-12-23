@@ -20,6 +20,17 @@ st.markdown(
     "- La base n'est remplacée que si tous les contrôles passent."
 )
 
+st.subheader("Les joueurs proches")
+st.markdown(
+    "Douze mesures disent comment un joueur joue, sans dire s'il joue bien. Deux joueurs du même "
+    "poste sont proches quand leurs douze mesures se ressemblent. On refait le calcul sur des "
+    "moitiés de saison tirées au hasard : un nom n'est montré que s'il est parmi les cinq plus "
+    "proches sur la saison et s'il revient au moins une fois sur deux. À la limite des 50\u202f%, "
+    "un autre tirage peut faire entrer ou sortir un nom.\n\n"
+    "Pas de familles de style : avec trois groupes par poste, un quart au moins des joueurs "
+    "changeait de groupe d'une moitié de saison à l'autre."
+)
+
 st.subheader("Les probabilités")
 scores = {row["source"]: row for row in tables.probability_scores()}
 if "model" not in scores:

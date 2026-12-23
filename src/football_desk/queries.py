@@ -17,6 +17,8 @@ class PlayerSheet:
     indicators: dict[str, dict]
     positions: list[tuple[str, float]]
     team_matches: int
+    styles: dict[str, dict]
+    similar: list[dict]
 
 
 @dataclass(frozen=True)
@@ -124,12 +126,42 @@ def player_sheet(folder: Path, name: str) -> PlayerSheet | None:
             "SELECT count(*) AS matches FROM matches WHERE ? IN (home_team_id, away_team_id)",
             season["team_id"],
         )
+        styles = fetch(
+            connection, "SELECT * FROM player_styles WHERE player_id = ?", season["player_id"]
+        )
+        similar = fetch(
+            connection,
+            """
+            SELECT p.known_as, t.team, s.closeness, s.returns, s.reliable
+            FROM similar_players s
+            JOIN players p ON p.player_id = s.other_id
+            JOIN player_seasons o ON o.player_id = s.other_id
+            JOIN teams t USING (team_id)
+            WHERE s.player_id = ? ORDER BY s.closeness
+            """,
+            season["player_id"],
+        )
         return PlayerSheet(
             season=season,
             indicators={row["indicator"]: row for row in indicators},
             positions=[(row["position"], row["minutes"]) for row in positions],
             team_matches=team["matches"],
+            styles={row["measure"]: row for row in styles},
+            similar=similar,
         )
+
+
+def ranked_players(folder: Path) -> dict[str, str]:
+    """Position group of every player with enough minutes."""
+    with connect(folder) as connection:
+        rows = fetch(
+            connection,
+            """
+            SELECT known_as, family FROM player_seasons JOIN players USING (player_id)
+            WHERE ranked ORDER BY known_as
+            """,
+        )
+        return {row["known_as"]: row["family"] for row in rows}
 
 
 def teams(folder: Path) -> list[dict]:

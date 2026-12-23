@@ -57,6 +57,80 @@ class Wording:
     caution: str
 
 
+@dataclass(frozen=True)
+class StyleWording:
+    label: str
+    unit: str
+    digits: int
+    # What a player high or low on the measure does.
+    high: str
+    low: str
+
+
+STYLES = {
+    "reception_height": StyleWording(
+        "Hauteur des ballons reçus",
+        "% du terrain",
+        0,
+        "reçoit le ballon plus haut",
+        "reçoit le ballon plus bas",
+    ),
+    "reception_width": StyleWording(
+        "Écart à l'axe des ballons reçus",
+        "% vers la touche",
+        0,
+        "reçoit plus près de la touche",
+        "reçoit plus dans l'axe",
+    ),
+    "pass_length": StyleWording(
+        "Longueur des passes", "mètres", 1, "passe plus long", "passe plus court"
+    ),
+    "progressive_share": StyleWording(
+        "Passes progressives",
+        "% des passes",
+        1,
+        "passe plus vers l'avant",
+        "passe moins vers l'avant",
+    ),
+    "cross_share": StyleWording("Centres", "% des passes", 1, "centre plus", "centre moins"),
+    "carries": StyleWording(
+        "Conduites progressives",
+        "pour 100 ballons reçus",
+        1,
+        "avance plus balle au pied",
+        "avance moins balle au pied",
+    ),
+    "dribbles_tried": StyleWording(
+        "Dribbles tentés", "pour 100 ballons reçus", 1, "tente plus de dribbles", "dribble moins"
+    ),
+    "shots": StyleWording("Tirs", "pour 100 ballons reçus", 1, "tire plus", "tire moins"),
+    "pressures": StyleWording(
+        "Pressions", "pour 100 passes adverses", 1, "presse plus", "presse moins"
+    ),
+    "high_pressures": StyleWording(
+        "Pressions dans le camp adverse",
+        "% des pressions",
+        0,
+        "presse plus haut",
+        "presse plus bas",
+    ),
+    "tackles": StyleWording(
+        "Tacles et interceptions",
+        "pour 100 passes adverses",
+        1,
+        "tacle et intercepte plus",
+        "tacle et intercepte moins",
+    ),
+    "aerials": StyleWording(
+        "Duels aériens",
+        "par 90",
+        1,
+        "dispute plus de duels aériens",
+        "dispute moins de duels aériens",
+    ),
+}
+
+
 INDICATORS = {
     "np_xg": Wording(
         "Tir",

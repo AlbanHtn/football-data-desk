@@ -193,6 +193,19 @@ def test_probabilities_show_before_the_match_and_on_the_method_page(tmp_path, mo
     assert not any("{" in text.value for text in app.markdown)
 
 
+def test_two_players_of_a_position_are_compared(app):
+    app.run()
+    app.switch_page("app_pages/compare.py").run()
+    assert not app.exception and app.info
+    first = app.selectbox(key="joueur_a")
+    first.select(first.options[0]).run()
+    second = app.selectbox(key="joueur_b")
+    assert first.value not in second.options
+    second.select(second.options[0]).run()
+    assert not app.exception
+    assert second.value in app.html[0].value
+
+
 def test_method_page_opens_without_past_results(app):
     app.run()
     app.switch_page("app_pages/method.py").run()
