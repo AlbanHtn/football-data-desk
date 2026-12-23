@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from football_desk import players
+from football_desk import queries
 from football_desk.config import LIGUE_1
 
 FOLDER = LIGUE_1.base_dir
@@ -14,7 +14,7 @@ def built_at() -> int:
 
 @st.cache_data(show_spinner=False, max_entries=200)
 def _read(query: str, build: int, *parameters):
-    return getattr(players, query)(FOLDER, *parameters)
+    return getattr(queries, query)(FOLDER, *parameters)
 
 
 def player_names() -> list[str]:
@@ -25,5 +25,13 @@ def ranking(family: str, indicator: str) -> list[dict]:
     return _read("ranking", built_at(), family, indicator)
 
 
-def player_sheet(name: str) -> players.PlayerSheet | None:
+def player_sheet(name: str) -> queries.PlayerSheet | None:
     return _read("player_sheet", built_at(), name)
+
+
+def teams() -> list[dict]:
+    return _read("teams", built_at())
+
+
+def team_sheet(name: str) -> queries.TeamSheet | None:
+    return _read("team_sheet", built_at(), name)

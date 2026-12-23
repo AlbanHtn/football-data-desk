@@ -5,6 +5,7 @@ description = "A checked player database for Ligue 1 2015-16, built from StatsBo
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "altair>=6.4.0",
     "duckdb",
     "httpx",
     "polars",

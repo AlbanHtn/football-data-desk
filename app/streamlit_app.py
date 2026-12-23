@@ -13,7 +13,7 @@ page = st.navigation(
     [
         st.Page(
             "app_pages/ranking.py",
-            title="Classement",
+            title="Joueurs",
             icon=":material/format_list_numbered:",
             url_path="classement",
             default=True,
@@ -25,6 +25,20 @@ page = st.navigation(
             icon=":material/person:",
             url_path="fiche",
             help="Les forces, la faiblesse et les rangs d'un joueur face à son poste.",
+        ),
+        st.Page(
+            "app_pages/teams.py",
+            title="Équipes",
+            icon=":material/scatter_plot:",
+            url_path="equipes",
+            help="La carte des styles et le tableau des vingt équipes.",
+        ),
+        st.Page(
+            "app_pages/team.py",
+            title="Fiche équipe",
+            icon=":material/shield:",
+            url_path="equipe",
+            help="Les forces, la faiblesse et le style d'une équipe.",
         ),
     ],
     position="top",

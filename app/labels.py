@@ -197,6 +197,92 @@ INDICATORS = {
 }
 
 
+@dataclass(frozen=True)
+class TeamWording:
+    label: str
+    unit: str
+    digits: int
+    definition: str
+    # Filled with the season totals of the team.
+    detail: str = ""
+    # Said when the value is clearly below, or above, the rest of the league.
+    low: str = ""
+    high: str = ""
+
+
+TEAM_INDICATORS = {
+    "pass_share": TeamWording(
+        "Part des passes",
+        "%",
+        0,
+        "Part des passes du match faites par l'équipe.",
+        low="a moins le ballon",
+        high="a plus le ballon",
+    ),
+    "ppda": TeamWording(
+        "Passes adverses par action défensive",
+        "",
+        1,
+        "Passes que l'adversaire fait dans ses premiers 60 % du terrain, pour un tacle, une "
+        "interception, une faute ou un dribble subi dans cette zone. Moins il y en a, plus "
+        "l'équipe presse.",
+        low="presse plus",
+        high="presse moins",
+    ),
+    "long_pass_share": TeamWording(
+        "Passes longues",
+        "%",
+        0,
+        "Part des passes de 35 yards (32 mètres) ou plus, dans le jeu.",
+        low="joue plus court",
+        high="joue plus long",
+    ),
+    "cross_share": TeamWording(
+        "Centres",
+        "%",
+        0,
+        "Part des centres dans les passes tentées vers la surface, dans le jeu.",
+        low="centre moins",
+        high="centre plus",
+    ),
+    "np_xg": TeamWording(
+        "xG créés",
+        "par 90",
+        2,
+        "La valeur en buts attendus de ses tirs, sans les penalties.",
+        "{np_xg} xG sur la saison",
+    ),
+    "np_xg_against": TeamWording(
+        "xG concédés",
+        "par 90",
+        2,
+        "La valeur en buts attendus des tirs adverses, sans penalties. Moins\u00a0=\u00a0mieux.",
+        "{opp_np_xg} xG sur la saison",
+    ),
+    "np_shots": TeamWording(
+        "Tirs",
+        "par 90",
+        1,
+        "Tirs de l'équipe, sans les penalties.",
+        "{np_shots} tirs",
+    ),
+    "np_shots_against": TeamWording(
+        "Tirs concédés",
+        "par 90",
+        1,
+        "Tirs adverses, sans les penalties. Moins\u00a0=\u00a0mieux.",
+        "{opp_np_shots} tirs",
+    ),
+    "xg_per_shot": TeamWording(
+        "xG par tir",
+        "xG",
+        3,
+        "La qualité moyenne de ses tirs, sans les penalties.",
+        "{np_xg} xG pour {np_shots} tirs",
+    ),
+}
+
+
 def number(value: float | None, digits: int | None = None) -> str:
     value = value or 0
     if digits is None:
@@ -204,11 +290,15 @@ def number(value: float | None, digits: int | None = None) -> str:
     return f"{value:,.{digits}f}".replace(",", "\u202f").replace(".", ",")
 
 
-def detail(indicator: str, season: dict) -> str:
-    """The season totals behind a value, so that a small sample shows."""
+def fill(template: str, season: dict) -> str:
     totals = {
         name: number(value)
         for name, value in season.items()
         if value is None or (isinstance(value, int | float) and not isinstance(value, bool))
     }
-    return INDICATORS[indicator].detail.format(**totals)
+    return template.format(**totals)
+
+
+def detail(indicator: str, season: dict) -> str:
+    """The season totals behind a value, so that a small sample shows."""
+    return fill(INDICATORS[indicator].detail, season)

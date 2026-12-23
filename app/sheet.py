@@ -1,4 +1,7 @@
-"""The player sheet. Streamlit has no element to show a rank inside a group, hence the HTML."""
+"""The player sheet, and the pieces the team sheet shares with it.
+
+Streamlit has no element to show a rank inside a group, hence the HTML.
+"""
 
 import html
 
@@ -6,7 +9,7 @@ from labels import FAMILIES, INDICATORS, POSITIONS, detail, number
 
 from football_desk.config import Competition
 from football_desk.indicators import MIN_ATTEMPTS, MIN_MINUTES
-from football_desk.players import PlayerSheet
+from football_desk.queries import PlayerSheet
 
 THIN = "\u202f"
 SHORT_SPELL_MINUTES = 45
@@ -36,10 +39,11 @@ STYLE = """
 .sheet .theme th { padding:16px 0 4px; font-weight:600; border-bottom:1px solid var(--line); }
 .sheet .row > * { padding:7px 0; vertical-align:middle; }
 .sheet .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sheet .row .num { padding-left:12px; }
 .sheet .where { width:36%; padding:0 24px; }
 .sheet .rank { width:78px; font-weight:600; }
 .sheet .track { position:relative; height:2px; background:var(--track); margin:0 6px; }
-.sheet .track i { position:absolute; left:50%; top:-5px; width:1px; height:12px;
+.sheet .track i { position:absolute; top:-5px; width:1px; height:12px;
   background:var(--soft); }
 .sheet .track b { position:absolute; top:-6px; width:14px; height:14px; margin-left:-7px;
   border-radius:50%; background:var(--mark); box-shadow:0 0 0 2px #fff; }
@@ -62,7 +66,7 @@ STYLE = """
   .sheet section { padding:16px; }
   .sheet .where { width:24%; padding:0 8px; }
   .sheet .rank { width:62px; }
-  .sheet .ends { display:none; }
+  .sheet .ends, .sheet.team .where { display:none; }
   .sheet .spots li { grid-template-columns:120px 1fr 70px; }
 }
 </style>
@@ -77,33 +81,55 @@ def plural(count: int, word: str) -> str:
     return f"{number(count)} {word}{'s' if count > 1 else ''}"
 
 
-def standing(row: dict) -> float:
+def standing(rank: int, count: int) -> float:
     """0 for the first of the group, 1 for the last."""
-    return (row["rank"] - 1) / max(row["ranked_players"] - 1, 1)
+    return (rank - 1) / max(count - 1, 1)
+
+
+def highlight_list(rows: list[tuple[int, int, str, str]], otherwise: str) -> str:
+    """Two strengths from the top quarter and one weakness from the bottom quarter, at most.
+
+    Each row holds a rank, the number of ranked, a label and the totals behind it.
+    """
+    ranked = sorted(rows, key=lambda row: standing(row[0], row[1]))
+    chosen = [("+", "force", row) for row in ranked[:2] if standing(row[0], row[1]) <= 0.25]
+    chosen += [("–", "faiblesse", row) for row in ranked[-1:] if standing(row[0], row[1]) >= 0.75]
+    if not chosen:
+        return f"<li><span></span><div>{otherwise}</div></li>"
+    return "".join(
+        f'<li><span class="sign" role="img" aria-label="{word}">{sign}</span>'
+        f'<div><strong>{label}</strong><span class="sub">{note}</span></div>'
+        f'<span class="big">{ordinal(rank)}<small> sur {count}</small></span></li>'
+        for sign, word, (rank, count, label, note) in chosen
+    )
+
+
+def track(spot: float, middle: float, label: str) -> str:
+    """A dot on a line; both positions go from 0 on the left to 1 on the right."""
+    return (
+        f'<div class="track" role="img" aria-label="{label}">'
+        f'<i style="left:{100 * middle:.1f}%"></i><b style="left:{100 * spot:.1f}%"></b></div>'
+    )
+
+
+def rank_cells(rank: int, count: int) -> tuple[str, str]:
+    line = track(1 - standing(rank, count), 0.5, f"{rank} sur {count}")
+    return line, f"{ordinal(rank)}<small> / {count}</small>"
 
 
 def highlights(sheet: PlayerSheet) -> str:
-    """Two strengths from the top quarter and one weakness from the bottom quarter, at most."""
     if not sheet.season["ranked"]:
-        return (
-            f"<li><span></span><div>Moins de {MIN_MINUTES} minutes jouées : "
-            "les valeurs sont affichées, sans rang.</div></li>"
+        return highlight_list(
+            [],
+            f"Moins de {MIN_MINUTES} minutes jouées : les valeurs sont affichées, sans rang.",
         )
-    ranked = sorted((r for r in sheet.indicators.values() if r["rank"]), key=standing)
-    chosen = [("+", "force", row) for row in ranked[:2] if standing(row) <= 0.25]
-    chosen += [("–", "faiblesse", row) for row in ranked[-1:] if standing(row) >= 0.75]
-    if not chosen:
-        return (
-            "<li><span></span><div>Aucun indicateur dans le premier ni le dernier quart "
-            "de son poste.</div></li>"
-        )
-    return "".join(
-        f'<li><span class="sign" role="img" aria-label="{word}">{sign}</span>'
-        f"<div><strong>{INDICATORS[row['indicator']].label}</strong>"
-        f'<span class="sub">{detail(row["indicator"], sheet.season)}</span></div>'
-        f'<span class="big">{ordinal(row["rank"])}<small> sur {row["ranked_players"]}</small>'
-        "</span></li>"
-        for sign, word, row in chosen
+    return highlight_list(
+        [
+            (row["rank"], row["ranked_players"], INDICATORS[key].label, detail(key, sheet.season))
+            for key, row in sheet.indicators.items()
+            if row["rank"]
+        ],
+        "Aucun indicateur dans le premier ni le dernier quart de son poste.",
     )
 
 
@@ -118,16 +144,11 @@ def comparison(sheet: PlayerSheet) -> str:
             lines.append(f'<tr class="theme"><th colspan="4" scope="rowgroup">{theme}</th></tr>')
         suffix = f"{THIN}%" if wording.unit == "%" else ""
         if row["rank"]:
-            spot = 100 * (1 - standing(row))
-            place = f"{ordinal(row['rank'])}<small> / {row['ranked_players']}</small>"
-            track = (
-                f'<div class="track" role="img" aria-label="{row["rank"]} sur '
-                f'{row["ranked_players"]}"><i></i><b style="left:{spot:.1f}%"></b></div>'
-            )
+            line, place = rank_cells(row["rank"], row["ranked_players"])
         else:
             place = "–"
             few = "trop peu de tentatives" if sheet.season["ranked"] else "trop peu de minutes"
-            track = f'<span class="sub">{few}</span>'
+            line = f'<span class="sub">{few}</span>'
         value = "–" if row["value"] is None else number(row["value"], wording.digits) + suffix
         hint = ". Moins = mieux" if key == "losses" else ""
         lines.append(
@@ -135,7 +156,7 @@ def comparison(sheet: PlayerSheet) -> str:
             f'<span class="sub">{detail(key, sheet.season)}{hint}</span></th>'
             f'<td class="num">{value}<span class="sub">médiane '
             f"{number(row['median'], wording.digits)}{suffix}</span></td>"
-            f'<td class="where">{track}</td><td class="num rank">{place}</td></tr>'
+            f'<td class="where">{line}</td><td class="num rank">{place}</td></tr>'
         )
     return "".join(lines)
 

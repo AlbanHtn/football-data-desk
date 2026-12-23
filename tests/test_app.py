@@ -9,13 +9,15 @@ from streamlit.testing.v1 import AppTest
 
 from football_desk.config import LIGUE_1
 from football_desk.indicators import INDICATORS
-from football_desk.players import player_names, player_sheet, ranking
 from football_desk.positions import FAMILIES, FAMILY_OF
+from football_desk.queries import TeamSheet, player_names, player_sheet, ranking
 
 APP = Path(__file__).parents[1] / "app"
 sys.path.insert(0, str(APP))
 
 import labels  # noqa: E402
+from label_places import box, overlap, sides  # noqa: E402
+from team_sheet import reading  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -81,6 +83,42 @@ def test_sheet_opens_from_a_link(app):
     app.query_params["joueur"] = "P106"
     app.run()
     assert "<h1>P106</h1>" in app.html[0].value
+
+
+def test_team_pages_open(app):
+    app.run()
+    app.switch_page("app_pages/teams.py").run()
+    assert not app.exception
+    assert app.dataframe[0].value["team"].to_list() == ["T1", "T2"]
+    app.switch_page("app_pages/team.py").run()
+    assert not app.exception and app.info
+    for name in ("T1", "T2"):
+        app.selectbox(key="club").select(name).run()
+        assert not app.exception, name
+        assert f"<h1>{name}</h1>" in app.html[0].value
+
+
+def test_reading_only_says_what_sets_a_team_apart():
+    def sheet(places):
+        rows = {
+            key: {"kind": "style", "value": 1.0, "from_highest": place, "teams": 20}
+            for key, place in places.items()
+        }
+        others = {key: {"kind": "quality"} for key in labels.TEAM_INDICATORS if key not in rows}
+        return TeamSheet(season={}, indicators=rows | others, players=[])
+
+    middle = {"pass_share": 8, "ppda": 13, "long_pass_share": 10, "cross_share": 10}
+    assert "proche de la moyenne" in reading(sheet(middle))
+    apart = middle | {"ppda": 20, "long_pass_share": 1}
+    assert reading(sheet(apart)).endswith("elle presse plus et joue plus long.")
+
+
+def test_close_names_do_not_overlap_and_stay_on_the_map():
+    points = {"Rennes": (400, 100), "Bordeaux": (425, 97), "Reims": (455, 97), "Ajaccio": (690, 50)}
+    chosen = sides(points, width=690)
+    boxes = [box(*points[name], name, side) for name, side in chosen.items()]
+    assert all(overlap(a, b) == 0 for i, a in enumerate(boxes) for b in boxes[:i])
+    assert chosen["Ajaccio"] == "left"
 
 
 def test_missing_base_says_what_to_run(tmp_path, monkeypatch):

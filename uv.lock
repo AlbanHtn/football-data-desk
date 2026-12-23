@@ -133,6 +133,7 @@ name = "football-data-desk"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "altair" },
     { name = "duckdb" },
     { name = "httpx" },
     { name = "polars" },
@@ -147,6 +148,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "altair", specifier = ">=6.4.0" },
     { name = "duckdb" },
     { name = "httpx" },
     { name = "polars" },
