@@ -118,7 +118,7 @@ def open_row():
 
 def number_column(label: str, key: str):
     return st.column_config.NumberColumn(
-        label, format="localized", help=TEAM_INDICATORS[key].definition
+        label, format="localized", width=67, help=TEAM_INDICATORS[key].definition
     )
 
 
@@ -127,7 +127,7 @@ SHORT = {
     "ppda": "Pressing",
     "long_pass_share": "Longues %",
     "np_xg": "xG",
-    "np_xg_against": "xG concédés",
+    "np_xg_against": "xG contre",
 }
 st.dataframe(
     {
@@ -146,7 +146,7 @@ st.dataframe(
         "open": st.column_config.ButtonColumn(
             "Fiche", type="tertiary", on_click=open_row, key="equipe_ouverte"
         ),
-        "points": st.column_config.NumberColumn("Points", width="small"),
+        "points": st.column_config.NumberColumn("Points", width=65),
         **{key: number_column(label, key) for key, label in SHORT.items()},
     },
     hide_index=True,
