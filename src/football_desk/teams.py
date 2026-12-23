@@ -52,10 +52,15 @@ COUNTED = (
     "defensive_actions",
     "passes_to_box",
     "crosses",
-    "np_xg",
     "np_shots",
     "np_goals",
-    "set_piece_xg",
+)
+ADDED_UP = ("np_xg", "set_piece_xg")
+SUMS = ", ".join(
+    f"sum({side}.{column}){cast} AS {prefix}{column}"
+    for columns, cast in ((COUNTED, "::INT"), (ADDED_UP, ""))
+    for column in columns
+    for side, prefix in (("own", ""), ("opp", "opp_"))
 )
 
 COUNTS = f"""
@@ -97,7 +102,7 @@ WITH sides AS (
     SELECT match_id, duration, away_team_id, home_team_id FROM matches
 ), totals AS (
     SELECT s.team_id, count(*)::INT AS measured_matches, sum(duration) AS seconds,
-           {", ".join(f"sum(own.{c}) AS {c}, sum(opp.{c}) AS opp_{c}" for c in COUNTED)}
+           {SUMS}
     FROM sides s
     JOIN team_counts own ON own.match_id = s.match_id AND own.team_id = s.team_id
     JOIN team_counts opp ON opp.match_id = s.match_id AND opp.team_id = s.opponent_id
