@@ -158,3 +158,28 @@ Tried inside the season on 276 matches, on top of Elo, they add nothing measurab
 football-data.co.uk is free for private individuals but its robots file and its data page refuse
 bots and automated collection. A download command was dropped. The build reads the files if they are
 there and does without them otherwise.
+
+## 2026-12-23: no style families
+
+Tested on 318 outfield players, by splitting the matches of each one into two random halves. With
+two groups per position, 14% to 20% of the players changed group from one half to the other; with
+three, 24% to 44%. The groups were no better separated than those found in a shapeless cloud with
+the same spread, except two groups of centre backs, on which the halves agreed poorly (0.29, where 1
+is perfect and 0 is chance).
+
+Profiles are real all the same. In 54% of the cases, the profile closest to a half-season of a
+player was his own other half, against 1% to 3% by chance. Centre backs are the weakest, at 37%.
+
+## 2026-12-23: only the similar players that come back
+
+The first name of the season comes back in 78% of the half-seasons, the fifth in 39%. A fixed list
+of five would show names known to be fragile. The app keeps those of the five that come back at least
+half of the time, with the share next to each. These shares flatter a little: each half is part of
+the season it is compared with. With another draw of 120 half-seasons, 100 of the 1,590 pairs
+crossed the line; the build uses 1,000.
+
+## 2026-12-23: twelve measures of style
+
+They count habits, never success. Bases are balls received, passes and opponent passes rather than
+minutes, to lower the weight of possession. Passes into the box were dropped, as they mostly repeat
+crosses (0.81). Teammates are 7% of the five nearest players, against 4% by chance.

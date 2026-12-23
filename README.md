@@ -7,8 +7,8 @@
 The foundation holds. The base covers 377 of the 380 matches of Ligue 1 2015-16: 1,358,593 events
 and 574 players, 345 of them with at least 900 minutes. The goals counted in the events give back
 the official score of every match. Fifteen indicators are computed per player and ranked inside each
-position group, and nine per team. A local app, in French, shows the rankings, a map of team styles
-and one page per player, per team and per match.
+position group, and nine per team. Twelve more describe how a player plays, whatever the level. A local app, in French, shows the rankings, a map of team styles
+and one page per player, per team and per match, and sets two players side by side.
 
 The map puts Paris and Lyon together, short passes and high pressing, and shows how far results can
 stray from play: Toulouse finished 17th with the 5th best xG created and the 7th best xG conceded,
@@ -21,7 +21,7 @@ odds (1.016), by a gap that one season is too short to prove.
 
 ## How I know
 
-- Seventeen checks run at every build. If one fails, the previous base stays in place.
+- Eighteen checks run at every build. If one fails, the previous base stays in place.
 - The three missing matches are named, and found again by listing every fixture two teams should
   have played.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
@@ -36,6 +36,10 @@ odds (1.016), by a gap that one season is too short to prove.
 - The model was set on the five seasons before 2015-16. Its forecasts were solved again with another
   method on 59 matches: the largest gap is below one billionth. A second source gives the same date
   and score for all 380 matches.
+- Style families were tried and dropped: with three groups, 24% to 44% of the players changed group
+  between two random halves of the season. Resemblances hold better, so a player page names the ones
+  that come back in at least half of the 1,000 half-seasons drawn: three names on average, none for
+  nine players out of 318. All twelve measures were recounted from the source files.
 - The app is run on the same kind of invented season, down to the page of every player in it.
 - The page [reports/quality.md](reports/quality.md) is rewritten by the build itself.
 
@@ -54,6 +58,8 @@ odds (1.016), by a gap that one season is too short to prove.
   coming goal difference at 0.41, and at 0.19 without the matches of Paris.
 - The goals model knows nothing of injuries, transfers or stakes. On the last day it made Angers the
   favourite against Toulouse, who were playing to stay up and won. It is no betting tool.
+- Similar players are similar for one season and inside one position group. Centre backs are the
+  hardest to tell apart. A name close to the 50% line can enter or leave with another draw.
 - Goals prevented by a goalkeeper cannot be measured: the open data has no post-shot expected
   goals.
 
@@ -71,7 +77,7 @@ uv run pytest
 
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
-`appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
+`appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`, `player_styles`, `similar_players`,
 `team_seasons`, `team_indicators`, `results`, `team_matches`, `match_indicators`, `before_matches`,
 `before_indicators`, `past_results`, `probabilities`.
 

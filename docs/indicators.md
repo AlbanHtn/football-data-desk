@@ -26,6 +26,26 @@ goal kicks and kick-offs.
 | Actions off the line | Goalkeepers. Claims, punches, sweeps and smothers |
 | Long passes completed | Goalkeepers. Completed / attempted passes of 35 yards or more |
 
+## Playing style
+
+Outfield players with at least 900 minutes, compared inside their position group. High is neither
+good nor bad.
+
+| Measure | Definition |
+|---|---|
+| Height of balls received | Average distance from the own goal line, as a share of the pitch |
+| Distance from the axis | Average distance from the middle of the pitch, 100 on the touchline |
+| Pass length | Average length of open-play passes |
+| Progressive passes, crosses | Share of open-play passes, completed or not |
+| Progressive carries, dribbles tried, shots | Per 100 balls received, penalties left out |
+| Pressures, tackles and interceptions | Per 100 opponent passes while on the pitch. Times dribbled past count as attempts |
+| Pressures in the opposite half | Share of the pressures |
+| Aerial duels | Won or lost, per 90 minutes |
+
+Two players are close when the average gap over the twelve measures is small, each counted in
+standard deviations of the group. `similar_players` holds every pair, with its place and how often
+it is among the five nearest on random halves of the season.
+
 ## Teams
 
 Per 90 minutes of match, stoppage time included. Shots, goals and xG leave out penalties and own
