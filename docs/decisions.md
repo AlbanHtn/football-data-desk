@@ -74,3 +74,26 @@ needs a new build, not a slider.
 A rate built on 38 shots looks as solid as one built on 140 once both are ranks. The rankings and
 the player pages show the season totals behind each value. Players under 30 attempts are left out
 of the ranking table, and their number is given below it.
+
+## 2026-12-23: a team indicator is ranked only if it repeats
+
+Nineteen candidates were measured on two random halves of the season, 300 times. Those that keep
+the same order of teams describe the team; the others mostly describe luck. Goals minus xG repeats
+at 0.16 and set-piece xG conceded at 0.15: they are shown as facts, without a rank. xG conceded, at
+0.57, is the weakest one kept, because a team cannot be judged without its defence.
+
+Dropped: passes per possession (0.91 with the share of passes) and the share of pressures in the
+opposite half (-0.83 with passes per defensive action) as duplicates; counter-attacks (0.45) and xG
+per shot conceded (0.27) as unstable.
+
+## 2026-12-23: the style map shows long passes and pressing
+
+One axis with the ball, one without. They overlap little (correlation 0.49), so the map separates
+teams. Share of passes against pressing was dropped: at -0.74 the teams line up on a diagonal.
+Share of passes against xG difference was dropped too: it shows who is strong, not how they play.
+No families are drawn on the map.
+
+## 2026-12-23: the league table includes the three matches without events
+
+Their scores are known, so points and places are the official ones. The indicators only cover the
+matches with events, and the page of the six teams concerned says so.

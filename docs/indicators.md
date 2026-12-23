@@ -1,5 +1,7 @@
 # Indicators
 
+## Players
+
 Volumes are per 90 minutes played, stoppage time included. Rates are per 100 attempts. Ranks compare
 players of the same position group with at least 900 minutes, and at least 30 attempts for a rate.
 
@@ -23,3 +25,27 @@ goal kicks and kick-offs.
 | Shots saved | Goalkeepers. Saves / (saves + goals conceded), penalties and own goals left out |
 | Actions off the line | Goalkeepers. Claims, punches, sweeps and smothers |
 | Long passes completed | Goalkeepers. Completed / attempted passes of 35 yards or more |
+
+## Teams
+
+Per 90 minutes of match, stoppage time included. Shots, goals and xG leave out penalties and own
+goals. Stability is the correlation between two random halves of the season, averaged over 300
+draws; with 20 teams it is itself only a rough figure.
+
+| Indicator | Definition | Stability |
+|---|---|---|
+| **Style, not ranked** | | |
+| Share of passes | Passes of the team / passes of the match | 0.90 |
+| Passes per defensive action | Opponent passes in the first 60% of their pitch / tackles, interceptions, fouls and times dribbled past in that area. Lower means more pressing | 0.77 |
+| Long passes | Share of open-play passes of 35 yards or more | 0.93 |
+| Crosses | Share of crosses among open-play passes attempted into the box | 0.75 |
+| **Quality, ranked** | | |
+| xG created | xG of the team's shots | 0.77 |
+| xG conceded | xG of the opponents' shots. Lower is better | 0.57 |
+| Shots | Shots of the team | 0.62 |
+| Shots conceded | Shots of the opponents. Lower is better | 0.69 |
+| xG per shot | xG created / shots | 0.68 |
+| **Facts, not ranked** | | |
+| Goals minus xG | Over the season | 0.16 |
+| xG conceded minus goals conceded | Over the season | 0.11 |
+| Set-piece xG, created and conceded | Shots in possessions that start from a corner or a free kick | 0.57 and 0.15 |
