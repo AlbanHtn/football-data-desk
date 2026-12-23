@@ -10,6 +10,7 @@ from football_desk.config import RAW_DIR, Competition
 from football_desk.download import matches_path, read_raw
 from football_desk.indicators import write_indicators
 from football_desk.parse import parse_match
+from football_desk.teams import write_teams
 
 WORKERS = max(1, min(6, (os.cpu_count() or 2) - 2))
 
@@ -79,6 +80,7 @@ def build(competition: Competition) -> list[Result]:
     candidate = competition.base_dir.with_name(f"{competition.slug}.candidate")
     write_tables(build_tables(competition), candidate)
     write_indicators(connect(candidate), candidate)
+    write_teams(connect(candidate), candidate, competition.missing)
     results = run_checks(candidate, competition)
     failed = [r for r in results if r.failures]
     if failed:

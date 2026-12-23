@@ -9,6 +9,7 @@ from football_desk.build import combine, write_tables
 from football_desk.checks import connect
 from football_desk.indicators import write_indicators
 from football_desk.parse import parse_match
+from football_desk.teams import write_teams
 
 HOME, AWAY = made_up.HOME, made_up.AWAY
 MIDFIELDER, STRIKER, KEEPER = 106, 110, 201
@@ -47,7 +48,7 @@ def script():
     saved = add("Shot", STRIKER, **shot(0.2, "Saved"))
     add("Shot", STRIKER, **shot(0.1, "Off T"))
     add("Shot", STRIKER, **shot(0.78, "Goal", "Penalty"))
-    from_corner = add("Shot", STRIKER, **shot(0.3, "Blocked"))
+    from_corner = add("Shot", STRIKER, play_pattern=kind("From Corner"), **shot(0.3, "Blocked"))
 
     # Passes of the midfielder.
     add("Pass", MIDFIELDER, **ball((90, 40), (105, 40), assisted_shot_id=saved))  # box, +15
@@ -63,7 +64,7 @@ def script():
         "Pass",
         MIDFIELDER,
         under_pressure=True,
-        **ball((60, 40), (110, 40), outcome=kind("Incomplete")),
+        **ball((60, 40), (110, 40), outcome=kind("Incomplete"), cross=True),
     )
 
     # Carries, dribbles, losses and receipts of the midfielder.
@@ -77,11 +78,14 @@ def script():
     add("Ball Receipt*", MIDFIELDER, ball_receipt={"outcome": kind("Incomplete")})
 
     # Defending: two tackles, one of them won, beaten once, one interception won, one lost.
-    add("Duel", MIDFIELDER, duel={"type": kind("Tackle"), "outcome": kind("Success In Play")})
-    add("Duel", MIDFIELDER, duel={"type": kind("Tackle"), "outcome": kind("Lost Out")})
-    add("Dribbled Past", MIDFIELDER)
-    add("Interception", MIDFIELDER, interception={"outcome": kind("Won")})
-    add("Interception", MIDFIELDER, interception={"outcome": kind("Lost In Play")})
+    # Only three of these five are outside the own 40%.
+    high, low = {"location": [48.0, 40.0]}, {"location": [47.9, 40.0]}
+    tackle = {"type": kind("Tackle"), "outcome": kind("Success In Play")}
+    add("Duel", MIDFIELDER, duel=tackle, **high)
+    add("Duel", MIDFIELDER, duel=tackle | {"outcome": kind("Lost Out")}, **high)
+    add("Dribbled Past", MIDFIELDER, **low)
+    add("Interception", MIDFIELDER, interception={"outcome": kind("Won")}, **high)
+    add("Interception", MIDFIELDER, interception={"outcome": kind("Lost In Play")}, **low)
     add("Pressure", MIDFIELDER)
 
     # Aerials: one won through a clearance, two lost.
@@ -106,3 +110,4 @@ def write_season(folder: Path) -> None:
         folder,
     )
     write_indicators(connect(folder), folder, min_minutes=90, min_attempts=3)
+    write_teams(connect(folder), folder, [("T2", "T1", 1, "0-0")])

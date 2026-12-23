@@ -19,6 +19,8 @@ KEYS = {
     "passes": "event_id",
     "player_seasons": "player_id",
     "indicators": "player_id, indicator",
+    "team_seasons": "team_id",
+    "team_indicators": "team_id, indicator",
 }
 
 RULES = {
@@ -81,6 +83,19 @@ RULES = {
                    (SELECT count(*) FROM shots WHERE shot_type <> 'Penalty'
                     AND outcome IN ('Goal', 'Saved', 'Saved to Post')) AS on_target
         ) WHERE abs(players_xg - shots_xg) > 0.001 OR faced <> on_target
+    """,
+    "Season totals per team add up to the shots and passes of the base": """
+        SELECT * FROM (
+            SELECT sum(np_xg) AS xg, sum(opp_np_xg) AS xg_against, sum(passes) AS passes,
+                   (SELECT sum(xg) FROM shots WHERE shot_type <> 'Penalty') AS shots_xg,
+                   (SELECT count(*) FROM passes) AS all_passes
+            FROM team_seasons
+        ) WHERE abs(xg - shots_xg) > 0.001 OR abs(xg_against - shots_xg) > 0.001
+             OR passes <> all_passes
+    """,
+    "The league table holds every scheduled match of every team": """
+        SELECT team_id, matches FROM team_seasons
+        WHERE matches <> 2 * (SELECT count(*) - 1 FROM teams)
     """,
 }
 

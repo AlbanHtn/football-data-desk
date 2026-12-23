@@ -7,6 +7,7 @@ from football_desk.checks import connect, run_checks
 from football_desk.config import Competition
 from football_desk.indicators import write_indicators
 from football_desk.parse import parse_match
+from football_desk.teams import write_teams
 
 INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(("T2", "T1", 1, "0-0"),))
 
@@ -20,6 +21,7 @@ def tables():
 def failed(tables, folder):
     write_tables(tables, folder)
     write_indicators(connect(folder), folder)
+    write_teams(connect(folder), folder, INVENTED.missing)
     return [result.name for result in run_checks(folder, INVENTED) if result.failures]
 
 
