@@ -6,15 +6,18 @@
 
 The foundation holds. The base covers 377 of the 380 matches of Ligue 1 2015-16: 1,358,593 events
 and 574 players, 345 of them with at least 900 minutes. The goals counted in the events give back
-the official score of every match. Player indicators and rankings come next; none is published yet.
+the official score of every match. Fifteen indicators are computed per player and ranked inside each
+position group. The player page that will show them is still a private mock-up.
 
 ## How I know
 
-- Eleven checks run at every build. If one fails, the previous base stays in place.
+- Twelve checks run at every build. If one fails, the previous base stays in place.
 - The three missing matches are named, and found again by listing every fixture two teams should
   have played.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
   come from the team sheets, which keep 115 of the 116 players sent off on the pitch.
+- Every indicator is tested on an invented match counted by hand. Four surprising names were
+  recounted from the source files, outside the base, with the same result.
 - The page [reports/quality.md](reports/quality.md) is rewritten by the build itself.
 
 ## Where it breaks
@@ -23,6 +26,9 @@ the official score of every match. Player indicators and rankings come next; non
 - The season is old. Open data imposes the year, not the method.
 - Position labels follow the formation, not the role. Attacking midfielders are ranked with
   wingers, because only ten players with 900 minutes are mainly attacking midfielders.
+- Playing for a team that keeps the ball inflates progressive passes: among centre backs and
+  central midfielders the correlation with the team's share of passes is 0.68 and 0.64. Indicators
+  are per 90 minutes and not adjusted for it.
 - Goals prevented by a goalkeeper cannot be measured: the open data has no post-shot expected
   goals.
 
@@ -39,10 +45,11 @@ uv run pytest
 
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
-`appearances`, `stints`, `events`, `shots`, `passes`.
+`appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`.
 
 ## Notes
 
 Data: [StatsBomb open data](https://github.com/statsbomb/open-data), under its own terms. No data
-file is stored in this repository, and the tests use an invented match. Choices and dead ends are in
+file is stored in this repository, and the tests use an invented match. Definitions are in
+[docs/indicators.md](docs/indicators.md). Choices and dead ends are in
 [docs/decisions.md](docs/decisions.md). Code under the MIT licence.

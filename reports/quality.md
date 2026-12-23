@@ -21,6 +21,7 @@ The build stops, and keeps the previous base, if any of these fails.
 | Spells by position add up to the minutes played | pass |
 | No player acts before coming on or after going off | pass |
 | Every assisted shot points back to its pass | pass |
+| Season totals per player add up to the shots and passes of the base | pass |
 
 ## What is missing
 

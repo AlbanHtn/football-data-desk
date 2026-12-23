@@ -49,3 +49,16 @@ a scout looks for. Below 900 a player keeps a page, without ranks.
 
 Tables are written to a separate folder, checked there, and moved into place only if every check
 passes.
+
+## 2026-12-23: no adjustment for possession
+
+The worry was that pressures and ball wins would only reward teams without the ball. Measured on
+the season, the correlation with the team's share of passes is weak: between -0.3 and 0.1 depending
+on the position. The strong bias is elsewhere, on progressive passes: 0.68 for centre backs, 0.64
+for central midfielders. Indicators stay per 90 minutes, which anyone can recompute, and the
+team's share of passes is shown next to them.
+
+## 2026-12-23: 30 attempts to rank a rate
+
+Below 30 attempts a rate has a value but no rank. It costs most on "dribblers
+stopped": 47 players lose their rank there, 21 of them strikers, about whom it says little.
