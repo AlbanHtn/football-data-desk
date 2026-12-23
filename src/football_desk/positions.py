@@ -11,12 +11,16 @@ FAMILIES = {
         "Right Center Midfield",
         "Left Center Midfield",
     ),
-    "attacking_midfielder": (
+    # Too few players are mainly attacking midfielders to be ranked on their own.
+    "attacking_midfielder_or_winger": (
         "Center Attacking Midfield",
         "Right Attacking Midfield",
         "Left Attacking Midfield",
+        "Right Wing",
+        "Left Wing",
+        "Right Midfield",
+        "Left Midfield",
     ),
-    "winger": ("Right Wing", "Left Wing", "Right Midfield", "Left Midfield"),
     "striker": (
         "Center Forward",
         "Right Center Forward",

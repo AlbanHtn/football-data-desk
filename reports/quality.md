@@ -51,12 +51,11 @@ Time is real playing time, stoppage included: 90.5 to 105.6 minutes per match, 9
 | goalkeeper | 27 | 0 |
 | centre back | 67 | 3 |
 | full back | 65 | 4 |
-| central midfielder | 78 | 7 |
-| attacking midfielder | 10 | 5 |
-| winger | 59 | 6 |
-| striker | 39 | 6 |
+| central midfielder | 77 | 6 |
+| attacking midfielder or winger | 71 | 5 |
+| striker | 38 | 5 |
 
-Fewer than 15 players: attacking midfielder. No rank is shown there.
+Every group holds at least 15 players.
 
 ## What this rules out
 

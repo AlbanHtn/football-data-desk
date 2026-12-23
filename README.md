@@ -21,8 +21,8 @@ the official score of every match. Player indicators and rankings come next; non
 
 - Six teams have one match fewer, so their totals are not the official ones.
 - The season is old. Open data imposes the year, not the method.
-- Position labels follow the formation, not the role. Only ten players with 900 minutes are mainly
-  attacking midfielders, too few to rank.
+- Position labels follow the formation, not the role. Attacking midfielders are ranked with
+  wingers, because only ten players with 900 minutes are mainly attacking midfielders.
 - Goals prevented by a goalkeeper cannot be measured: the open data has no post-shot expected
   goals.
 

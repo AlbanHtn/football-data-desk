@@ -25,9 +25,13 @@ An exit flagged as permanent is cancelled if the player comes back. It happens o
 
 Time spent off the pitch for treatment is not deducted. The quality report gives its weight.
 
-## 2026-12-23: seven position groups
+## 2026-12-23: six position groups
 
-Goalkeeper, centre back, full back, central midfielder, attacking midfielder, winger, striker.
+Goalkeeper, centre back, full back, central midfielder, attacking midfielder or winger, striker.
+
+Attacking midfielders and wingers were two groups at first. Only 10 players with 900 minutes were
+mainly attacking midfielders, too few to rank, and 5 of them spent over 40% of their time
+elsewhere. The cost: a central playmaker is compared with players who stay wide.
 
 Splitting defensive from central midfielders was dropped. The source label follows the formation:
 a move from 4-1-4-1 to 4-4-2 renames a player whose role may not have changed. A scout would find
