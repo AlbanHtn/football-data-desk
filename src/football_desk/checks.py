@@ -19,6 +19,8 @@ KEYS = {
     "passes": "event_id",
     "player_seasons": "player_id",
     "indicators": "player_id, indicator",
+    "player_styles": "player_id, measure",
+    "similar_players": "player_id, other_id",
     "team_seasons": "team_id",
     "team_indicators": "team_id, indicator",
     "results": "home_team_id, away_team_id",
@@ -103,6 +105,19 @@ RULES = {
     "The league table holds every scheduled match of every team": """
         SELECT team_id, matches FROM team_seasons
         WHERE matches <> 2 * (SELECT count(*) - 1 FROM teams)
+    """,
+    "Every ranked outfield player is compared with the rest of the position": """
+        WITH ranked AS (
+            SELECT player_id, count(*) OVER (PARTITION BY family) - 1 AS others
+            FROM player_seasons WHERE ranked AND family <> 'goalkeeper'
+        )
+        SELECT player_id, others, count(DISTINCT s.other_id), count(DISTINCT t.measure)
+        FROM ranked
+        LEFT JOIN similar_players s USING (player_id)
+        LEFT JOIN player_styles t USING (player_id)
+        GROUP BY ALL
+        HAVING count(DISTINCT s.other_id) <> others
+            OR count(DISTINCT t.measure) <> (SELECT count(DISTINCT measure) FROM player_styles)
     """,
     "The past results give every match of the season the same date and score": """
         SELECT r.match_date, h.team, a.team, p.match_date, p.home_goals, p.away_goals

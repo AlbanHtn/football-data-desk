@@ -12,6 +12,7 @@ from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.probabilities import read_past_results, write_probabilities
+from football_desk.styles import write_styles
 from football_desk.teams import write_teams
 
 WORKERS = max(1, min(6, (os.cpu_count() or 2) - 2))
@@ -82,6 +83,7 @@ def build(competition: Competition) -> list[Result]:
     candidate = competition.base_dir.with_name(f"{competition.slug}.candidate")
     write_tables(build_tables(competition), candidate)
     write_indicators(connect(candidate), candidate)
+    write_styles(connect(candidate), candidate)
     write_teams(connect(candidate), candidate, competition.missing)
     write_matches(connect(candidate), candidate)
     past = read_past_results(PAST_RESULTS_DIR, competition.other_names)

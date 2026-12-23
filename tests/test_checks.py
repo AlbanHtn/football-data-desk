@@ -11,6 +11,7 @@ from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.probabilities import SCHEMA, write_probabilities
+from football_desk.styles import write_styles
 from football_desk.teams import write_teams
 
 RETURN_LEG = MissingMatch("T2", "T1", 1, "2016-01-10", "0-0")
@@ -28,6 +29,7 @@ def tables():
 def failed(tables, folder, past=NO_RESULTS):
     write_tables(tables, folder)
     write_indicators(connect(folder), folder)
+    write_styles(connect(folder), folder, draws=2)
     write_teams(connect(folder), folder, INVENTED.missing)
     write_matches(connect(folder), folder)
     write_probabilities(connect(folder), folder, past, INVENTED)
