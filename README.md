@@ -28,7 +28,8 @@ odds (1.016), by a gap that one season is too short to prove.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
   come from the team sheets, which keep 115 of the 116 players sent off on the pitch.
 - Every indicator is tested on an invented match counted by hand. Four surprising names were
-  recounted from the source files, outside the base, with the same result. So were the figures of six teams.
+  recounted from the source files, outside the base, with the same result. So were the figures of
+  six teams.
 - A team indicator is ranked only if it keeps the same order of teams from one random half of the
   season to the other. Goals minus xG do not: they are shown, never called a strength.
 - What is shown before a match only uses earlier dates. A test rewrites the later matches and expects
@@ -47,7 +48,8 @@ odds (1.016), by a gap that one season is too short to prove.
 ## Where it breaks
 
 - Six teams have one match fewer, so their totals are not the official ones.
-- The season is old. Open data imposes the year, not the method.
+- The season is old. Open data imposes the year, not the method. With a single season, nothing here
+  shows that a rank would repeat the year after.
 - Position labels follow the formation, not the role. Attacking midfielders are ranked with
   wingers, because only ten players with 900 minutes are mainly attacking midfielders.
 - Playing for a team that keeps the ball inflates progressive passes: among centre backs and
@@ -79,9 +81,8 @@ uv run pytest
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
 `appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
-`player_styles`, `similar_players`,
-`team_seasons`, `team_indicators`, `results`, `team_matches`, `match_indicators`, `before_matches`,
-`before_indicators`, `past_results`, `probabilities`.
+`player_styles`, `similar_players`, `team_seasons`, `team_indicators`, `results`, `team_matches`,
+`match_indicators`, `before_matches`, `before_indicators`, `past_results`, `probabilities`.
 
 The probabilities need past results and odds from
 [football-data.co.uk](https://www.football-data.co.uk/francem.php). The site keeps them for private
