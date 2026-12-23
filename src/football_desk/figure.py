@@ -1,6 +1,7 @@
 """The figure of the README: one player against every other player of the position."""
 
 import base64
+import io
 from pathlib import Path
 
 import altair as alt
@@ -148,11 +149,15 @@ def draw(rows: list[dict], player: str, competition: Competition, logo: Path) ->
 
 
 def write_figure(competition: Competition, player: str = PLAYER, logo: Path = LOGO) -> Path:
+    from PIL import Image  # Development only, like the renderer behind chart.save
+
     if not logo.exists():
         raise SystemExit(
             f"The StatsBomb logo is missing: save it as {logo}, from "
             "https://statsbomb.com/media-pack/"
         )
     chart = draw(positions(competition.base_dir, player), player, competition, logo)
-    chart.save(FIGURE, scale_factor=2)
+    drawn = io.BytesIO()
+    chart.save(drawn, format="png", scale_factor=2)
+    Image.open(drawn).convert("RGB").save(FIGURE, optimize=True)
     return FIGURE

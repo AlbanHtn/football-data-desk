@@ -18,6 +18,7 @@ football-desk = "football_desk.cli:main"
 
 [dependency-groups]
 dev = [
+    "pillow>=13.0.0",
     "pytest",
     "ruff",
     "vl-convert-python>=1.9.0.post1",

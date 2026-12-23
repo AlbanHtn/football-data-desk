@@ -20,6 +20,9 @@ Before each match, a small goals model gives the chances of a win, a draw and a 
 it clearly beats fixed frequencies (log loss 1.026 against 1.084) and stays behind the bookmaker's
 odds (1.016), by a gap that one season is too short to prove.
 
+![Sofiane Boufal against the attacking midfielders and wingers of Ligue 1 2015-16 on twelve
+indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png)
+
 ## How I know
 
 - Eighteen checks run at every build. If one fails, the previous base stays in place.
@@ -77,6 +80,9 @@ uv run football-desk build
 uv run streamlit run app/streamlit_app.py
 uv run pytest
 ```
+
+`uv run football-desk figure` draws the figure above, once the StatsBomb logo from their
+[media pack](https://statsbomb.com/media-pack/) is saved in `data/brand/`.
 
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
