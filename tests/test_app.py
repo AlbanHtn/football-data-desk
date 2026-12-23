@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from made_up_season import write_season
+from made_up_season import frames, write_season
 from streamlit.testing.v1 import AppTest
 
 from football_desk.config import LIGUE_1
@@ -17,6 +17,7 @@ sys.path.insert(0, str(APP))
 
 import labels  # noqa: E402
 from label_places import box, overlap, sides  # noqa: E402
+from match_sheet import minute, verdict  # noqa: E402
 from team_sheet import reading  # noqa: E402
 
 
@@ -119,6 +120,49 @@ def test_close_names_do_not_overlap_and_stay_on_the_map():
     boxes = [box(*points[name], name, side) for name, side in chosen.items()]
     assert all(overlap(a, b) == 0 for i, a in enumerate(boxes) for b in boxes[:i])
     assert chosen["Ajaccio"] == "left"
+
+
+def test_match_list_starts_with_the_latest(tmp_path, monkeypatch):
+    folder = tmp_path / LIGUE_1.base_dir
+    write_season(folder, [frames(1, "2016-02-01"), frames(2, "2016-02-08", 7, 4)], missing=())
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(str(APP / "streamlit_app.py"), default_timeout=30).run()
+    app.switch_page("app_pages/matches.py").run()
+    assert not app.exception
+    assert app.dataframe[0].value["score"].to_list() == ["7 – 4", "2 – 1"]
+
+
+def test_match_page_shows_both_views(app):
+    app.run()
+    app.switch_page("app_pages/match.py").run()
+    assert not app.exception and app.info
+    app.selectbox(key="rencontre").select("T1 – T2").run()
+    assert not app.exception
+    assert "2 – 1" not in app.html[0].value
+    app.segmented_control(key="moment").select("Après le match").run()
+    assert not app.exception
+    assert "2 – 1" in app.html[0].value and "c.s.c." in app.html[0].value
+
+
+@pytest.mark.parametrize(
+    ("xg", "score", "said"),
+    [
+        ((1.2, 0.9), (0, 3), "Les occasions se valent, à moins de 0,5 xG près."),
+        ((3.2, 0.5), (2, 3), "A a eu nettement les meilleures occasions et a pourtant perdu."),
+        ((0.5, 1.2), (1, 1), "B a eu de meilleures occasions sans gagner."),
+        ((0.2, 1.3), (0, 1), "B a eu nettement les meilleures occasions et a gagné."),
+    ],
+)
+def test_verdict_compares_chances_and_result(xg, score, said):
+    assert verdict("A", "B", xg, score) == said
+
+
+@pytest.mark.parametrize(
+    ("period", "raw", "said"),
+    [(1, 0, "1<sup>re</sup>"), (1, 46, "45+2"), (2, 46, "47"), (2, 90, "90+1")],
+)
+def test_minutes_follow_the_usual_count(period, raw, said):
+    assert minute({"period": period, "minute": raw}).startswith(said)
 
 
 def test_missing_base_says_what_to_run(tmp_path, monkeypatch):

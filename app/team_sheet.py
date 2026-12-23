@@ -37,22 +37,26 @@ def highlights(sheet: TeamSheet) -> str:
     )
 
 
-def reading(sheet: TeamSheet) -> str:
+def style_words(indicators: dict[str, dict]) -> str:
     """Only what sets the team apart: a value in the first or last third of the league."""
     said = []
-    for key, row in rows_of(sheet, "style"):
-        if row["value"] is None:
+    for key, row in indicators.items():
+        if row["kind"] != "style" or row["from_highest"] is None or row["value"] is None:
             continue
         place = (row["from_highest"] - 1) / max(row["teams"] - 1, 1)
         if place <= 1 / 3:
             said.append(TEAM_INDICATORS[key].high)
         elif place >= 2 / 3:
             said.append(TEAM_INDICATORS[key].low)
+    *first, last = said or [""]
+    return f"{', '.join(first)} et {last}" if first else last
+
+
+def reading(sheet: TeamSheet) -> str:
+    said = style_words({key: sheet.indicators[key] for key in TEAM_INDICATORS})
     if not said:
         return "Un style proche de la moyenne du championnat."
-    *first, last = said
-    listed = f"{', '.join(first)} et {last}" if first else last
-    return f"Par rapport à la plupart des équipes, elle {listed}."
+    return f"Par rapport à la plupart des équipes, elle {said}."
 
 
 def line(key: str, row: dict, middle: str, last: str) -> str:

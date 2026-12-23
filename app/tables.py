@@ -35,3 +35,11 @@ def teams() -> list[dict]:
 
 def team_sheet(name: str) -> queries.TeamSheet | None:
     return _read("team_sheet", built_at(), name)
+
+
+def matches() -> list[dict]:
+    return _read("matches", built_at())
+
+
+def match_sheet(home: str, away: str) -> queries.MatchSheet | None:
+    return _read("match_sheet", built_at(), home, away)

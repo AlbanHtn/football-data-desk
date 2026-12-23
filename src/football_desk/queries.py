@@ -26,6 +26,29 @@ class TeamSheet:
     players: list[dict]
 
 
+@dataclass(frozen=True)
+class MatchSide:
+    """One team in one match: what was known before, what the match showed."""
+
+    team: str
+    before: dict | None
+    known: dict[str, dict]
+    last: list[dict]
+    shown: dict[str, float]
+    totals: dict
+
+
+@dataclass(frozen=True)
+class MatchSheet:
+    match: dict
+    home: MatchSide
+    away: MatchSide
+    first_leg: dict | None
+    shots: list[dict]
+    own_goals: list[dict]
+    sent_off: list[dict]
+
+
 def fetch(connection: duckdb.DuckDBPyConnection, sql: str, *parameters) -> list[dict]:
     cursor = connection.execute(sql, list(parameters))
     names = [column[0] for column in cursor.description]
@@ -166,3 +189,141 @@ def team_sheet(folder: Path, name: str) -> TeamSheet | None:
         indicators={row["indicator"]: row for row in indicators},
         players=players,
     )
+
+
+RESULTS = """
+    SELECT r.match_id, r.match_date, r.match_week, h.team AS home, a.team AS away,
+           r.home_score, r.away_score, r.home_team_id, r.away_team_id
+    FROM results r
+    JOIN teams h ON h.team_id = r.home_team_id
+    JOIN teams a ON a.team_id = r.away_team_id
+"""
+
+
+def matches(folder: Path) -> list[dict]:
+    """The matches with events, latest first."""
+    with connect(folder) as connection:
+        return fetch(
+            connection,
+            f"""
+            SELECT r.*, h.np_xg AS home_xg, h.opp_np_xg AS away_xg
+            FROM ({RESULTS}) r
+            JOIN team_matches h ON h.match_id = r.match_id AND h.team_id = r.home_team_id
+            ORDER BY r.match_date DESC, r.home
+            """,
+        )
+
+
+def match_side(
+    connection: duckdb.DuckDBPyConnection, match: dict, team_id: int, team: str
+) -> MatchSide:
+    match_id = match["match_id"]
+    before = fetch(
+        connection,
+        "SELECT * FROM before_matches WHERE match_id = ? AND team_id = ?",
+        match_id,
+        team_id,
+    )
+    known = fetch(
+        connection,
+        "SELECT * FROM before_indicators WHERE match_id = ? AND team_id = ?",
+        match_id,
+        team_id,
+    )
+    shown = fetch(
+        connection,
+        "SELECT indicator, value FROM match_indicators WHERE match_id = ? AND team_id = ?",
+        match_id,
+        team_id,
+    )
+    (totals,) = fetch(
+        connection,
+        "SELECT * FROM team_matches WHERE match_id = ? AND team_id = ?",
+        match_id,
+        team_id,
+    )
+    last = fetch(
+        connection,
+        f"""
+        SELECT r.*, t.np_xg AS xg, t.opp_np_xg AS xg_against
+        FROM ({RESULTS}) r
+        LEFT JOIN team_matches t ON t.match_id = r.match_id AND t.team_id = ?
+        WHERE r.match_date < ? AND ? IN (r.home_team_id, r.away_team_id)
+        ORDER BY r.match_date DESC LIMIT 5
+        """,
+        team_id,
+        match["match_date"],
+        team_id,
+    )
+    return MatchSide(
+        team=team,
+        before=before[0] if before else None,
+        known={row["indicator"]: row for row in known},
+        last=last,
+        shown={row["indicator"]: row["value"] for row in shown},
+        totals=totals,
+    )
+
+
+def match_sheet(folder: Path, home: str, away: str) -> MatchSheet | None:
+    with connect(folder) as connection:
+        found = fetch(
+            connection,
+            f"""
+            SELECT r.*, m.first_half, m.duration
+            FROM ({RESULTS}) r JOIN matches m USING (match_id)
+            WHERE r.home = ? AND r.away = ?
+            """,
+            home,
+            away,
+        )
+        if not found:
+            return None
+        (match,) = found
+        first_leg = fetch(
+            connection,
+            f"SELECT * FROM ({RESULTS}) WHERE home = ? AND away = ? AND match_date < ?",
+            away,
+            home,
+            match["match_date"],
+        )
+        shots = fetch(
+            connection,
+            """
+            SELECT e.period, e.minute, e.elapsed, e.team_id, e.x, e.y, p.known_as AS player,
+                   s.xg, s.outcome, s.shot_type = 'Penalty' AS penalty
+            FROM shots s JOIN events e USING (event_id) JOIN players p ON p.player_id = e.player_id
+            WHERE e.match_id = ? ORDER BY e.elapsed, e.event_index
+            """,
+            match["match_id"],
+        )
+        # Credited to the team that scores, with the name of the player who conceded it.
+        own_goals = fetch(
+            connection,
+            """
+            SELECT e.period, e.minute, e.elapsed, p.known_as AS player,
+                   CASE WHEN e.team_id = m.home_team_id THEN m.away_team_id
+                        ELSE m.home_team_id END AS team_id
+            FROM events e JOIN matches m USING (match_id) JOIN players p USING (player_id)
+            WHERE e.match_id = ? AND e.type = 'Own Goal Against' ORDER BY e.elapsed
+            """,
+            match["match_id"],
+        )
+        sent_off = fetch(
+            connection,
+            """
+            SELECT e.period, e.minute, e.team_id, p.known_as AS player
+            FROM events e JOIN players p USING (player_id)
+            WHERE e.match_id = ? AND e.card IN ('Red Card', 'Second Yellow') ORDER BY e.elapsed
+            """,
+            match["match_id"],
+        )
+        return MatchSheet(
+            match=match,
+            home=match_side(connection, match, match["home_team_id"], home),
+            away=match_side(connection, match, match["away_team_id"], away),
+            first_leg=first_leg[0] if first_leg else None,
+            shots=shots,
+            own_goals=own_goals,
+            sent_off=sent_off,
+        )

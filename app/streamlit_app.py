@@ -40,6 +40,20 @@ page = st.navigation(
             url_path="equipe",
             help="Les forces, la faiblesse et le style d'une équipe.",
         ),
+        st.Page(
+            "app_pages/matches.py",
+            title="Matchs",
+            icon=":material/calendar_month:",
+            url_path="matchs",
+            help="Tous les matchs, par équipe ou par journée.",
+        ),
+        st.Page(
+            "app_pages/match.py",
+            title="Fiche match",
+            icon=":material/sports_soccer:",
+            url_path="match",
+            help="Ce qu'on savait avant un match, et ce qu'il a montré.",
+        ),
     ],
     position="top",
 )
