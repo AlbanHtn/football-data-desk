@@ -18,8 +18,10 @@ A half lasts until its `Half End` event, stoppage included. Scaling to 90 minute
 actions in stoppage time would count without their minutes.
 
 Dead end: reading minutes from the line-up files. They keep a sent-off player on the pitch until
-the final whistle, and lose a substitution that directly follows treatment off the pitch. They are
-now only a cross-check.
+the final whistle, and lose some exits that follow treatment off the pitch. They are now only a
+cross-check.
+
+An exit flagged as permanent is cancelled if the player comes back. It happens once in the season.
 
 Time spent off the pitch for treatment is not deducted. The quality report gives its weight.
 
