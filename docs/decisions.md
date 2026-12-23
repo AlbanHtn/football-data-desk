@@ -161,7 +161,7 @@ there and does without them otherwise.
 
 ## 2026-12-23: no style families
 
-Tested on 318 outfield players, by splitting the matches of each one into two random halves. With
+Tested on 318 outfield players and thirteen measures, one more than kept below, by splitting the matches of each one into two random halves. With
 two groups per position, 14% to 20% of the players changed group from one half to the other; with
 three, 24% to 44%. The groups were no better separated than those found in a shapeless cloud with
 the same spread, except two groups of centre backs, on which the halves agreed poorly (0.29, where 1

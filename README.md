@@ -7,8 +7,9 @@
 The foundation holds. The base covers 377 of the 380 matches of Ligue 1 2015-16: 1,358,593 events
 and 574 players, 345 of them with at least 900 minutes. The goals counted in the events give back
 the official score of every match. Fifteen indicators are computed per player and ranked inside each
-position group, and nine per team. Twelve more describe how a player plays, whatever the level. A local app, in French, shows the rankings, a map of team styles
-and one page per player, per team and per match, and sets two players side by side.
+position group, and nine per team. Twelve more describe how a player plays, whatever the level. A
+local app, in French, shows the rankings, a map of team styles and one page per player, per team and
+per match, and sets two players side by side.
 
 The map puts Paris and Lyon together, short passes and high pressing, and shows how far results can
 stray from play: Toulouse finished 17th with the 5th best xG created and the 7th best xG conceded,
@@ -77,7 +78,8 @@ uv run pytest
 
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
-`appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`, `player_styles`, `similar_players`,
+`appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
+`player_styles`, `similar_players`,
 `team_seasons`, `team_indicators`, `results`, `team_matches`, `match_indicators`, `before_matches`,
 `before_indicators`, `past_results`, `probabilities`.
 
