@@ -1,0 +1,229 @@
+"""The player sheet. Streamlit has no element to show a rank inside a group, hence the HTML."""
+
+import html
+
+from labels import FAMILIES, INDICATORS, POSITIONS, detail, number
+
+from football_desk.config import Competition
+from football_desk.indicators import MIN_ATTEMPTS, MIN_MINUTES
+from football_desk.players import PlayerSheet
+
+THIN = "\u202f"
+SHORT_SPELL_MINUTES = 45
+
+STYLE = """
+<style>
+.sheet { --ink:#191919; --soft:#666; --line:#e4e4e2; --track:#d9d9d6; --mark:#1d6fcf;
+  color:var(--ink); font-size:15px; line-height:1.4; }
+.sheet section { background:#fff; border:1px solid var(--line); border-radius:8px;
+  padding:20px 24px; margin-bottom:12px; }
+.sheet h1 { font-size:30px; line-height:1.15; margin:0 0 4px; padding:0; }
+.sheet h2 { font-size:16px; line-height:1.3; margin:0 0 4px; padding:0; }
+.sheet p { margin:0; }
+.sheet .sub, .sheet small { color:var(--soft); font-size:13px; font-weight:400; }
+.sheet .sub { display:block; }
+.sheet sup { font-size:.6em; line-height:0; }
+.sheet ul { list-style:none; margin:0; padding:0; }
+.sheet li { margin:0; }
+.sheet .key { margin-top:16px; }
+.sheet .key li { display:grid; grid-template-columns:22px 1fr auto; gap:10px;
+  align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.sheet .sign { font-size:22px; font-weight:600; text-align:center; }
+.sheet .big { font-size:26px; font-weight:600; white-space:nowrap; }
+.sheet table { width:100%; border-collapse:collapse; margin-top:12px; }
+.sheet th, .sheet td { border:0; }
+.sheet th { text-align:left; font-weight:400; }
+.sheet .theme th { padding:16px 0 4px; font-weight:600; border-bottom:1px solid var(--line); }
+.sheet .row > * { padding:7px 0; vertical-align:middle; }
+.sheet .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sheet .where { width:36%; padding:0 24px; }
+.sheet .rank { width:78px; font-weight:600; }
+.sheet .track { position:relative; height:2px; background:var(--track); margin:0 6px; }
+.sheet .track i { position:absolute; left:50%; top:-5px; width:1px; height:12px;
+  background:var(--soft); }
+.sheet .track b { position:absolute; top:-6px; width:14px; height:14px; margin-left:-7px;
+  border-radius:50%; background:var(--mark); box-shadow:0 0 0 2px #fff; }
+.sheet .ends { display:flex; justify-content:space-between; }
+.sheet thead td { color:var(--soft); font-size:13px; padding-bottom:0; }
+.sheet .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.sheet .two section { margin:0; }
+.sheet .spots li { display:grid; grid-template-columns:150px 1fr 76px; gap:10px;
+  align-items:center; padding:5px 0; }
+.sheet .bar i { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--mark); }
+.sheet dl, .sheet dt, .sheet dd { margin:0; padding:0; }
+.sheet dl div { display:grid; grid-template-columns:1fr 150px; gap:12px; padding:7px 0;
+  border-top:1px solid var(--line); }
+.sheet dl div:first-child { border-top:0; }
+.sheet dt { font-weight:400; }
+.sheet dd { text-align:right; font-weight:600; }
+.sheet footer { color:var(--soft); font-size:13px; }
+@media (max-width:640px) {
+  .sheet .two { grid-template-columns:1fr; }
+  .sheet section { padding:16px; }
+  .sheet .where { width:24%; padding:0 8px; }
+  .sheet .rank { width:62px; }
+  .sheet .ends { display:none; }
+  .sheet .spots li { grid-template-columns:120px 1fr 70px; }
+}
+</style>
+"""
+
+
+def ordinal(rank: int) -> str:
+    return "1<sup>er</sup>" if rank == 1 else f"{rank}<sup>e</sup>"
+
+
+def plural(count: int, word: str) -> str:
+    return f"{number(count)} {word}{'s' if count > 1 else ''}"
+
+
+def standing(row: dict) -> float:
+    """0 for the first of the group, 1 for the last."""
+    return (row["rank"] - 1) / max(row["ranked_players"] - 1, 1)
+
+
+def highlights(sheet: PlayerSheet) -> str:
+    """Two strengths from the top quarter and one weakness from the bottom quarter, at most."""
+    if not sheet.season["ranked"]:
+        return (
+            f"<li><span></span><div>Moins de {MIN_MINUTES} minutes jouées : "
+            "les valeurs sont affichées, sans rang.</div></li>"
+        )
+    ranked = sorted((r for r in sheet.indicators.values() if r["rank"]), key=standing)
+    chosen = [("+", "force", row) for row in ranked[:2] if standing(row) <= 0.25]
+    chosen += [("–", "faiblesse", row) for row in ranked[-1:] if standing(row) >= 0.75]
+    if not chosen:
+        return (
+            "<li><span></span><div>Aucun indicateur dans le premier ni le dernier quart "
+            "de son poste.</div></li>"
+        )
+    return "".join(
+        f'<li><span class="sign" role="img" aria-label="{word}">{sign}</span>'
+        f"<div><strong>{INDICATORS[row['indicator']].label}</strong>"
+        f'<span class="sub">{detail(row["indicator"], sheet.season)}</span></div>'
+        f'<span class="big">{ordinal(row["rank"])}<small> sur {row["ranked_players"]}</small>'
+        "</span></li>"
+        for sign, word, row in chosen
+    )
+
+
+def comparison(sheet: PlayerSheet) -> str:
+    lines, theme = [], None
+    for key, wording in INDICATORS.items():
+        row = sheet.indicators.get(key)
+        if row is None:
+            continue
+        if wording.theme != theme:
+            theme = wording.theme
+            lines.append(f'<tr class="theme"><th colspan="4" scope="rowgroup">{theme}</th></tr>')
+        suffix = f"{THIN}%" if wording.unit == "%" else ""
+        if row["rank"]:
+            spot = 100 * (1 - standing(row))
+            place = f"{ordinal(row['rank'])}<small> / {row['ranked_players']}</small>"
+            track = (
+                f'<div class="track" role="img" aria-label="{row["rank"]} sur '
+                f'{row["ranked_players"]}"><i></i><b style="left:{spot:.1f}%"></b></div>'
+            )
+        else:
+            place = "–"
+            few = "trop peu de tentatives" if sheet.season["ranked"] else "trop peu de minutes"
+            track = f'<span class="sub">{few}</span>'
+        value = "–" if row["value"] is None else number(row["value"], wording.digits) + suffix
+        hint = ". Moins = mieux" if key == "losses" else ""
+        lines.append(
+            f'<tr class="row"><th scope="row">{wording.label}'
+            f'<span class="sub">{detail(key, sheet.season)}{hint}</span></th>'
+            f'<td class="num">{value}<span class="sub">médiane '
+            f"{number(row['median'], wording.digits)}{suffix}</span></td>"
+            f'<td class="where">{track}</td><td class="num rank">{place}</td></tr>'
+        )
+    return "".join(lines)
+
+
+def positions(sheet: PlayerSheet) -> str:
+    longest = sheet.positions[0][1]
+    # Short spells are left out, unless the player has nothing else.
+    shown = [p for p in sheet.positions if p[1] >= SHORT_SPELL_MINUTES] or sheet.positions[:1]
+    return "".join(
+        f"<li><span>{POSITIONS[name]}</span>"
+        f'<span class="bar"><i style="width:{100 * minutes / longest:.1f}%"></i></span>'
+        f'<span class="num">{number(minutes, 0)}{THIN}min</span></li>'
+        for name, minutes in shown
+    )
+
+
+def context(sheet: PlayerSheet) -> str:
+    season = sheet.season
+    share = (
+        "Passes du match faites par son équipe",
+        f"{number(100 * season['team_pass_share'], 0)}{THIN}%",
+        f"au-dessus de 50{THIN}%, elle a plus le ballon",
+    )
+    if season["family"] == "goalkeeper":
+        faced = season["shots_on_target"] or 0
+        conceded = faced - (season["saves"] or 0)
+        facts = [
+            ("Buts encaissés hors penalty", number(conceded), f"sur {number(faced)} tirs cadrés"),
+            share,
+        ]
+    else:
+        shots, xg = season["np_shots"] or 0, season["np_xg"] or 0
+        goals = number(season["np_goals"])
+        if season["penalty_goals"]:
+            goals += f" + {plural(season['penalty_goals'], 'penalty')}"
+        per_shot = f"{number(xg / shots, 2)} xG par tir" if shots else "aucun tir"
+        facts = [
+            ("Buts", goals, f"pour {number(xg, 1)} xG hors penalty"),
+            ("Tirs hors penalty", number(shots), per_shot),
+            (
+                "xG offerts sur coups de pied arrêtés",
+                number(season["xg_assisted_restarts"], 1),
+                "non comptés dans le rang",
+            ),
+            share,
+        ]
+    return "".join(
+        f'<div><dt>{name}</dt><dd>{value}<span class="sub">{note}</span></dd></div>'
+        for name, value, note in facts
+    )
+
+
+def render(sheet: PlayerSheet, competition: Competition) -> str:
+    season = sheet.season
+    role, group = FAMILIES[season["family"]]
+    mixed = " · polyvalent" if season["family_share"] < 0.6 else ""
+    matches = plural(season["matches"], "match")
+    if season["teams"] == 1:
+        matches += f" sur {sheet.team_matches}"
+    else:
+        matches += ", dans plusieurs clubs"
+    missing = competition.scheduled_matches - competition.expected_matches
+    return f"""{STYLE}<div class="sheet">
+<section>
+  <h1>{html.escape(season["known_as"])}</h1>
+  <p>{role}{mixed} · {html.escape(season["team"])} · {competition.name}</p>
+  <p class="sub">{number(season["minutes"], 0)} minutes · {matches}
+  · {plural(season["starts"], "titularisation")}</p>
+  <ul class="key">{highlights(sheet)}</ul>
+</section>
+<section>
+  <h2>Face aux autres {group.lower()}</h2>
+  <p class="sub">Joueurs d'au moins {MIN_MINUTES} minutes. Le point donne le rang : à droite,
+  les premiers. Le trait vertical marque le milieu du classement.</p>
+  <table>
+    <thead><tr><td></td><td class="num">Valeur</td>
+    <td class="where"><div class="ends"><span>dernier</span><span>premier</span></div></td>
+    <td class="num">Rang</td></tr></thead>
+    <tbody>{comparison(sheet)}</tbody>
+  </table>
+</section>
+<div class="two">
+  <section><h2>Où il joue</h2><ul class="spots">{positions(sheet)}</ul></section>
+  <section><h2>Pour nuancer</h2><dl>{context(sheet)}</dl></section>
+</div>
+<footer>
+  <p>Volumes par 90 minutes jouées, temps additionnel compris. Un pourcentage n'est classé qu'à
+  partir de {MIN_ATTEMPTS} tentatives. Les postes viennent du schéma de l'équipe, pas du rôle
+  réel. {missing} matchs de la saison manquent dans la source.</p>
+</footer>
+</div>"""
