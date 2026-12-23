@@ -49,3 +49,14 @@ draws; with 20 teams it is itself only a rough figure.
 | Goals minus xG | Over the season | 0.16 |
 | xG conceded minus goals conceded | Over the season | 0.11 |
 | Set-piece xG, created and conceded | Shots in possessions that start from a corner or a free kick | 0.57 and 0.15 |
+
+## Matches
+
+The team indicators above, computed twice more with the same formulas.
+
+| Table | Covers | Rank |
+|---|---|---|
+| `before_indicators` | Matches played on an earlier date than this one | Among the teams at that date, once both sides have ten matches with events |
+| `match_indicators` | This match alone | None |
+
+`before_matches` holds the league table on the eve of the match: matches, points, goals and place.

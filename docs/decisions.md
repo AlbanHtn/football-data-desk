@@ -97,3 +97,30 @@ No families are drawn on the map.
 
 Their scores are known, so points and places are the official ones. The indicators only cover the
 matches with events, and the page of the six teams concerned says so.
+
+## 2026-12-23: before a match, the season to date
+
+Measured on the 276 matches where both teams had played at least ten: the xG difference per match
+since August correlates with the coming goal difference at 0.41, that of the last five matches at
+0.32. Once the season is known, the last five add nothing measurable (0.03, with noise of 0.12).
+Without the matches of Paris the link drops to 0.19 and 0.13, so the gap between the two is not
+proven. The page rests on the season to date and lists the last five results as facts. A weighted
+mix of the two was dropped: nothing in these figures would justify the weights.
+
+## 2026-12-23: "before" is cut on the date, not on the match week
+
+Five matches were played out of their week. A cut on the week would let later results in. The same
+query builds the season table and every earlier one, and only its cutoff date changes. The dates
+of the three matches without events come from a public results file, which has the same number of
+matches as the base on every other date.
+
+## 2026-12-23: no rank before ten matches
+
+With less history the link with the result is weak: 0.21, then 0.10, on 40 and 51 matches. Values
+are shown from the second match on, ranks only once both teams have ten matches with events.
+
+## 2026-12-23: the page compares chances, it does not say who deserved to win
+
+With 1 xG or more of advantage (110 matches), teams won 76% of the time and lost 8%. The page says
+who had the better chances, clearly from 1 xG, slightly from 0.5, and puts the result next to it.
+Penalties are left out of xG and listed on their own.
