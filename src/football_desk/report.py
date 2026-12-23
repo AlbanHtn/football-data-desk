@@ -131,11 +131,12 @@ are not in the source:
 Time is real playing time, stoppage included: {shortest:.1f} to {longest:.1f} minutes per match, \
 {average:.1f} on average.
 
-- The team sheet of the source ignores sendings-off. It disagrees with the events for \
-{gaps.get("sent_off", 0)} of the {exits.get("sent_off", 0)} players sent off, so minutes come from \
-the events.
-- Other unexplained gaps with the team sheet: \
-{sum(n for reason, n in gaps.items() if reason != "sent_off")}.
+- Minutes come from the events, because the team sheet of the source keeps players on the pitch \
+after they left: {gaps.get("sent_off", 0)} of the {exits.get("sent_off", 0)} players sent off, \
+{gaps.get("substituted", 0)} substituted right after treatment and \
+{gaps.get("injured_not_replaced", 0)} injured for good.
+- Everywhere else the two agree within three seconds, once treatment is set aside. \
+Exceptions: {gaps.get("final_whistle", 0)}.
 - {exits.get("injured_not_replaced", 0)} players left injured without being replaced.
 - Treatment off the pitch is not deducted: {treated} cases, {treated_minutes:.0f} minutes, \
 {treated_minutes / total_minutes:.2%} of the total.

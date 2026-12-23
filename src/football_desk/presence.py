@@ -112,7 +112,12 @@ def read_presence(events: list[dict], clock: Clock) -> dict[int, Presence]:
             else:
                 player.off_since = time
         elif kind == "Player On":
-            on_pitch[event["player"]["id"]].come_back(time)
+            player = on_pitch[event["player"]["id"]]
+            if player.exit_reason == "injured_not_replaced":
+                # An exit flagged as permanent can still be followed by a return.
+                player.off_since = player.end
+                player.end, player.exit_reason = clock.duration, "final_whistle"
+            player.come_back(time)
         elif card_of(event) in SENDING_OFF_CARDS and event["player"]["id"] in on_pitch:
             on_pitch[event["player"]["id"]].leave(time, "sent_off")
     return on_pitch
