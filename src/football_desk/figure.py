@@ -41,9 +41,11 @@ def positions(folder: Path, player: str) -> list[dict]:
         rows = fetch(
             connection,
             """
-            SELECT i.*, p.known_as, max(CASE WHEN p.known_as = $1 THEN 1 ELSE 0 END)
+            SELECT i.*, r.fragile, p.known_as, max(CASE WHEN p.known_as = $1 THEN 1 ELSE 0 END)
                 OVER (PARTITION BY i.indicator) AS shown
-            FROM indicators i JOIN players p USING (player_id)
+            FROM indicators i
+            JOIN players p USING (player_id)
+            LEFT JOIN rank_stability r USING (family, indicator)
             WHERE i.rank IS NOT NULL
                 AND i.family = (
                     SELECT family FROM player_seasons JOIN players USING (player_id)
@@ -73,6 +75,7 @@ def positions(folder: Path, player: str) -> list[dict]:
                     "value": f"{row['value']:.{digits}f}{unit}",
                     "standing": f"{ordinal(row['rank'])} of {row['ranked_players']}",
                     "family": row["family"],
+                    "fragile": bool(row["fragile"]),
                 }
             )
     return placed
@@ -80,7 +83,9 @@ def positions(folder: Path, player: str) -> list[dict]:
 
 def draw(rows: list[dict], player: str, competition: Competition, logo: Path) -> alt.LayerChart:
     own = [row for row in rows if row["player"]]
-    best, worst = min(own, key=lambda r: r["rank"]), max(own, key=lambda r: r["rank"] / r["of"])
+    solid = [row for row in own if not row["fragile"]] or own
+    best = min(solid, key=lambda r: r["rank"])
+    worst = max(solid, key=lambda r: r["rank"] / r["of"])
     height = ROW * len(own)
     y = alt.Y("label:N", sort=[row["label"] for row in own], axis=None).scale(
         paddingInner=0, paddingOuter=0
@@ -111,12 +116,22 @@ def draw(rows: list[dict], player: str, competition: Competition, logo: Path) ->
         alt.layer(
             mine.mark_rule(color=LINE).encode(x=alt.value(0), x2=alt.value(WIDTH), y=y),
             others.mark_tick(color=OTHERS, thickness=1.5, size=14, opacity=0.7).encode(x=x, y=y),
-            mine.mark_circle(size=150, color=MARK, opacity=1, stroke="white", strokeWidth=2).encode(
-                x=x, y=y
+            mine.mark_circle(size=150, opacity=1, strokeWidth=2).encode(
+                x=x,
+                y=y,
+                color=alt.when(alt.datum.fragile)
+                .then(alt.value("white"))
+                .otherwise(alt.value(MARK)),
+                stroke=alt.when(alt.datum.fragile)
+                .then(alt.value(SOFT))
+                .otherwise(alt.value("white")),
             ),
             words(-16, "label", "right", color=INK),
             words(WIDTH + 90, "value", "right", color=SOFT),
-            words(WIDTH + 170, "standing", "right", color=INK, fontWeight="bold"),
+            words(WIDTH + 170, "standing", "right", color=INK, fontWeight="bold").transform_filter(
+                "!datum.fragile"
+            ),
+            words(WIDTH + 170, "standing", "right", color=SOFT).transform_filter("datum.fragile"),
             note("worst of the position", 0, "left", -10),
             note("best", WIDTH, "right", -10),
             note("Data: StatsBomb open data", -215, "left", height + 34),
@@ -131,7 +146,8 @@ def draw(rows: list[dict], player: str, competition: Competition, logo: Path) ->
                 subtitle=[
                     f"{competition.name}, {GROUPS[best['family']]} with at least "
                     f"{MIN_MINUTES} minutes. Each mark is a player, the dot is {player}.",
-                    "Rates need 30 attempts, so some rows hold fewer players.",
+                    "Hollow dots: rankings that change a lot from one half of the season to the "
+                    "other. Rates need 30 attempts.",
                 ],
                 anchor="start",
                 fontSize=18,

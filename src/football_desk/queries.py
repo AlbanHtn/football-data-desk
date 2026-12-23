@@ -73,8 +73,9 @@ def ranking(folder: Path, family: str, indicator: str) -> list[dict]:
         return fetch(
             connection,
             """
-            SELECT i.rank, i.value, i.attempts, p.known_as, t.team, s.*
+            SELECT i.rank, i.value, i.attempts, p.known_as, t.team, r.fragile, s.*
             FROM indicators i
+            LEFT JOIN rank_stability r USING (family, indicator)
             JOIN player_seasons s USING (player_id)
             JOIN players p USING (player_id)
             JOIN teams t USING (team_id)
@@ -105,11 +106,12 @@ def player_sheet(folder: Path, name: str) -> PlayerSheet | None:
         indicators = fetch(
             connection,
             """
-            SELECT i.*, (
+            SELECT i.*, r.fragile, (
                 SELECT median(value) FROM indicators j
                 WHERE j.indicator = i.indicator AND j.family = i.family AND j.rank IS NOT NULL
             ) AS median
-            FROM indicators i WHERE player_id = ?
+            FROM indicators i LEFT JOIN rank_stability r USING (family, indicator)
+            WHERE player_id = ? ORDER BY i.indicator
             """,
             season["player_id"],
         )
@@ -149,6 +151,11 @@ def player_sheet(folder: Path, name: str) -> PlayerSheet | None:
             styles={row["measure"]: row for row in styles},
             similar=similar,
         )
+
+
+def rank_stability(folder: Path) -> list[dict]:
+    with connect(folder) as connection:
+        return fetch(connection, "SELECT * FROM rank_stability")
 
 
 def ranked_players(folder: Path) -> dict[str, str]:

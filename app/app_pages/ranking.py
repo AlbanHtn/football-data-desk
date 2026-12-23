@@ -41,6 +41,12 @@ wording = INDICATORS[indicator]
 ranked = [row for row in rows if row["rank"]]
 st.markdown(f"**{wording.label}.** {wording.definition}  \n**À savoir.** {wording.caution}")
 
+if ranked and ranked[0]["fragile"]:
+    st.warning(
+        "Classement fragile : à ce poste, l'ordre des joueurs change beaucoup d'une moitié de "
+        "saison à l'autre. Il raconte la saison, il ne dit pas qui est le meilleur."
+    )
+
 shown = [row for row in ranked if team in (ALL_TEAMS, row["team"])]
 
 

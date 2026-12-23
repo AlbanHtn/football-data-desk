@@ -25,6 +25,10 @@ def ranked_players() -> dict[str, str]:
     return _read("ranked_players", built_at())
 
 
+def rank_stability() -> list[dict]:
+    return _read("rank_stability", built_at())
+
+
 def ranking(family: str, indicator: str) -> list[dict]:
     return _read("ranking", built_at(), family, indicator)
 

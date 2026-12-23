@@ -86,9 +86,10 @@ def level_rows(a: PlayerSheet, b: PlayerSheet) -> str:
             for sheet in (a, b)
         ]
         unit = f"{THIN}%" if wording.unit == "%" else f" {wording.unit}"
+        fragile = " · fragile" if a.indicators[key]["fragile"] else ""
         lines.append(
             f'<li>{cells[0]}<span>{wording.label}<span class="sub">{values[0]} contre '
-            f"{values[1]}{unit}</span></span>{cells[1]}</li>"
+            f"{values[1]}{unit}{fragile}</span></span>{cells[1]}</li>"
         )
     return "".join(lines)
 
@@ -134,6 +135,11 @@ def compare(a: PlayerSheet, b: PlayerSheet) -> str:
     group = FAMILIES[a.season["family"]][1].lower()
     style = ""
     said = ""
+    fragile = ""
+    if any(row["fragile"] for row in a.indicators.values()):
+        fragile = (
+            " « Fragile » : l'ordre des joueurs change beaucoup d'une moitié de saison à l'autre."
+        )
     if a.styles:
         said = f"""<ul class="said" style="margin-top:16px">
   <li><span class="tag">FAIT</span><span>{closeness(a, b)}</span></li>
@@ -145,7 +151,7 @@ def compare(a: PlayerSheet, b: PlayerSheet) -> str:
 <section><div class="pair">{heads}</div>{said}</section>
 {style}
 <section><h2>Le niveau</h2>
-  <p class="sub">Le rang parmi les {group}. Une barre longue : mieux classé.</p>
+  <p class="sub">Le rang parmi les {group}. Une barre longue : mieux classé.{fragile}</p>
   <ul class="versus">{level_rows(a, b)}</ul></section>
 <footer><p>Joueurs d'au moins 900 minutes, comparés dans leur poste. Le style de l'équipe
   joue aussi : les mesures en tiennent compte en partie, sans l'effacer.</p></footer>

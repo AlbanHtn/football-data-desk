@@ -57,6 +57,7 @@ STYLE = """
 .sheet dl, .sheet dt, .sheet dd { margin:0; padding:0; }
 .sheet dl div { display:grid; grid-template-columns:1fr 150px; gap:12px; padding:7px 0;
   border-top:1px solid var(--line); }
+.sheet .track.fragile b { background:#fff; border:2px solid var(--soft); }
 .sheet dl div:first-child { border-top:0; }
 .sheet dt { font-weight:400; }
 .sheet dd { text-align:right; font-weight:600; }
@@ -127,9 +128,18 @@ def highlights(sheet: PlayerSheet) -> str:
         [
             (row["rank"], row["ranked_players"], INDICATORS[key].label, detail(key, sheet.season))
             for key, row in sheet.indicators.items()
-            if row["rank"]
+            if row["rank"] and not row["fragile"]
         ],
-        "Aucun indicateur dans le premier ni le dernier quart de son poste.",
+        "Aucun rang solide dans le premier ni le dernier quart de son poste.",
+    )
+
+
+def fragile_note(sheet: PlayerSheet) -> str:
+    if not any(row["rank"] and row["fragile"] for row in sheet.indicators.values()):
+        return ""
+    return (
+        " « Fragile » : à ce poste, l'ordre des joueurs change beaucoup d'une moitié de saison à "
+        "l'autre. Ce rang raconte la saison, il n'est jamais une force ni une faiblesse."
     )
 
 
@@ -145,6 +155,9 @@ def comparison(sheet: PlayerSheet) -> str:
         suffix = f"{THIN}%" if wording.unit == "%" else ""
         if row["rank"]:
             line, place = rank_cells(row["rank"], row["ranked_players"])
+            if row["fragile"]:
+                line = line.replace('class="track"', 'class="track fragile"')
+                place += '<span class="sub">fragile</span>'
         else:
             place = "–"
             few = "trop peu de tentatives" if sheet.season["ranked"] else "trop peu de minutes"
@@ -277,7 +290,7 @@ def render(sheet: PlayerSheet, competition: Competition) -> str:
 <section>
   <h2>Face aux autres {group.lower()}</h2>
   <p class="sub">Joueurs d'au moins {MIN_MINUTES} minutes. Le point donne le rang : à droite,
-  les premiers. Le trait vertical marque le milieu du classement.</p>
+  les premiers. Le trait vertical marque le milieu du classement.{fragile_note(sheet)}</p>
   <table>
     <thead><tr><td></td><td class="num">Valeur</td>
     <td class="where"><div class="ends"><span>dernier</span><span>premier</span></div></td>

@@ -1,7 +1,10 @@
 import altair as alt
 import streamlit as st
 import tables
-from labels import number
+from labels import FAMILIES, INDICATORS, number
+from sheet import STYLE
+
+from football_desk.stability import DRAWS, MIN_AGREEMENT
 
 SOURCES = {
     "naive": "Fréquences passées",
@@ -18,6 +21,54 @@ st.markdown(
     "- **Résultats passés et cotes** : football-data.co.uk, Ligue 1 et Ligue 2 depuis 2010. "
     "Ces fichiers confirment la date et le score de chaque match de la saison.\n"
     "- La base n'est remplacée que si tous les contrôles passent."
+)
+
+st.subheader("Les rangs fragiles")
+stability = {(row["family"], row["indicator"]): row for row in tables.rank_stability()}
+fragile = sum(bool(row["fragile"]) for row in stability.values())
+st.markdown(
+    "Un bon rang peut venir du joueur ou de la chance. Pour chaque poste, on coupe la saison en "
+    f"deux moitiés tirées au hasard, {DRAWS} fois, et on compare l'ordre des joueurs. 1 : le même "
+    f"ordre ; 0 : aucun lien. Sous {number(MIN_AGREEMENT, 1)}, le rang est dit fragile : il reste "
+    "affiché, mais n'est jamais une force ni une faiblesse. C'est le cas de "
+    f"{fragile} classements sur {len(stability)}."
+)
+SHORT = {
+    "centre_back": "Déf.",
+    "full_back": "Lat.",
+    "central_midfielder": "Mil.",
+    "attacking_midfielder_or_winger": "Ail.",
+    "striker": "Av.",
+    "goalkeeper": "Gardiens",
+}
+
+
+def agreement_table(families: list[str]) -> str:
+    lines = []
+    for key, wording in INDICATORS.items():
+        found = [stability.get((family, key)) for family in families]
+        if not any(found):
+            continue
+        cells = ""
+        for row in found:
+            value = "–" if row is None or row["agreement"] is None else number(row["agreement"], 2)
+            solid = row is not None and not row["fragile"]
+            cells += f'<td class="num">{f"<strong>{value}</strong>" if solid else value}</td>'
+        lines.append(f'<tr class="row"><th scope="row">{wording.label}</th>{cells}</tr>')
+    heads = "".join(f'<td class="num"><small>{SHORT[family]}</small></td>' for family in families)
+    return (
+        f'{STYLE}<div class="sheet"><section style="overflow-x:auto"><table><thead><tr><td></td>'
+        f"{heads}</tr></thead><tbody>{''.join(lines)}</tbody></table></section></div>"
+    )
+
+
+st.html(agreement_table([family for family in FAMILIES if family != "goalkeeper"]))
+st.html(agreement_table(["goalkeeper"]))
+st.caption(
+    "Déf. : défenseurs centraux ; Ail. : ailiers et milieux offensifs. En gras, les classements "
+    "solides ; un 0,50 sans gras est juste sous le seuil. Près de lui, le verdict est incertain : "
+    "avec quelques dizaines de joueurs, ces valeurs sont connues à 0,1 près environ. Un rang "
+    "solide peut aussi tenir à l'équipe, la même des deux côtés."
 )
 
 st.subheader("Les joueurs proches")

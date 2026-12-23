@@ -19,6 +19,7 @@ sys.path.insert(0, str(APP))
 import labels  # noqa: E402
 from label_places import box, overlap, sides  # noqa: E402
 from match_sheet import minute, verdict, whole_percents  # noqa: E402
+from sheet import comparison, highlights  # noqa: E402
 from team_sheet import reading  # noqa: E402
 
 
@@ -49,6 +50,17 @@ def test_ranking_puts_players_without_a_rank_last(home):
     ranks = [row["rank"] for row in rows]
     assert ranks[0] == 1 and ranks[-1] is None
     assert None not in ranks[: ranks.index(None)]
+
+
+def test_a_fragile_rank_is_shown_but_never_a_strength(home):
+    sheet = player_sheet(home / LIGUE_1.base_dir, "P106")
+    for row in sheet.indicators.values():
+        row |= {"rank": 1, "ranked_players": 20, "fragile": True}
+    assert comparison(sheet).count("fragile</span>") == len(sheet.indicators)
+    assert "Aucun rang solide" in highlights(sheet)
+    sheet.indicators["dribbles"]["fragile"] = False
+    assert labels.INDICATORS["dribbles"].label in highlights(sheet)
+    assert labels.INDICATORS["ball_wins"].label not in highlights(sheet)
 
 
 def test_unknown_player_has_no_sheet(home):
