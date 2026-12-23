@@ -24,6 +24,7 @@ The build stops, and keeps the previous base, if any of these fails.
 | Season totals per player add up to the shots and passes of the base | pass |
 | Season totals per team add up to the shots and passes of the base | pass |
 | The league table holds every scheduled match of every team | pass |
+| Every ranking of players says whether it repeats | pass |
 | Every ranked outfield player is compared with the rest of the position | pass |
 | The past results give every match of the season the same date and score | pass |
 | Every match has a probability from the model, and each source adds up to one | pass |

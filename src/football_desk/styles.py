@@ -12,6 +12,7 @@ import numpy as np
 import polars as pl
 
 from football_desk.indicators import RESTARTS, progressive
+from football_desk.stability import random_half
 
 NEAREST = 5
 DRAWS = 500
@@ -134,14 +135,11 @@ def distances(values: np.ndarray) -> np.ndarray:
 def returns(player: np.ndarray, matches: dict[str, np.ndarray], draws: int) -> np.ndarray:
     """How often each player is among the nearest of another, over random halves of the season."""
     players = player.max() + 1
-    first = np.searchsorted(player, np.arange(players))
     seen = np.zeros((players, players))
     rows = np.repeat(np.arange(players), min(NEAREST, players - 1))
     generator = np.random.default_rng(0)
     for _ in range(draws):
-        order = np.lexsort((generator.random(len(player)), player))
-        half = np.empty(len(player), dtype=int)
-        half[order] = (np.arange(len(player)) - first[player]) % 2
+        half = random_half(player, generator)
         for side in (0, 1):
             totals = {
                 name: np.bincount(player, column * (half == side), players)

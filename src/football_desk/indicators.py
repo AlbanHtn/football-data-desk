@@ -78,8 +78,9 @@ def progressive(event: str) -> str:
     return f"({event}.end_x >= {OWN_40_PERCENT} AND {gain} >= {PROGRESS_YARDS})"
 
 
-COUNTS = f"""
-CREATE TEMP TABLE counts AS
+def player_counts(keys: str) -> str:
+    """Actions of every player, per season or per match depending on the keys."""
+    return f"""
 WITH actions AS (
     SELECT e.*, s.xg, s.shot_type, p.length, a.xg AS assisted_xg,
            e.type = 'Pass' AND coalesce(p.pass_type, '') NOT IN {RESTARTS} AS open_pass,
@@ -90,7 +91,7 @@ WITH actions AS (
     LEFT JOIN shots a ON a.event_id = p.assisted_shot_id
     WHERE e.player_id IS NOT NULL
 )
-SELECT player_id,
+SELECT {keys},
     sum(xg) FILTER (shot_type <> 'Penalty') AS np_xg,
     count(*) FILTER (shot_type <> 'Penalty') AS np_shots,
     count(*) FILTER (type = 'Shot' AND outcome = 'Goal' AND shot_type <> 'Penalty') AS np_goals,
@@ -120,21 +121,25 @@ SELECT player_id,
                      AND sub_type IN ('Collected', 'Punch', 'Keeper Sweeper', 'Smother')) AS claims,
     count(*) FILTER (type = 'Pass' AND length >= {LONG_PASS_YARDS}) AS long,
     count(*) FILTER (type = 'Pass' AND length >= {LONG_PASS_YARDS} AND completed) AS long_completed
-FROM actions GROUP BY player_id
+FROM actions GROUP BY {keys}
 """
 
-# The keeper facing a shot is the one on the pitch for the other team at that moment.
-SHOTS_FACED = """
-CREATE TEMP TABLE faced AS
-SELECT g.player_id, count(*) AS shots_on_target,
-       count(*) FILTER (s.outcome <> 'Goal') AS saves
-FROM shots s
-JOIN events e USING (event_id)
-JOIN stints g ON g.match_id = s.match_id AND g.team_id <> s.team_id
-             AND g.family = 'goalkeeper' AND e.elapsed >= g.start AND e.elapsed < g."end"
-WHERE s.shot_type <> 'Penalty' AND s.outcome IN ('Goal', 'Saved', 'Saved to Post')
-GROUP BY g.player_id
+
+def shots_faced(keys: str) -> str:
+    """The keeper facing a shot is the one on the pitch for the other team at that moment."""
+    return f"""
+SELECT {keys}, count(*) AS shots_on_target, count(*) FILTER (outcome <> 'Goal') AS saves
+FROM (
+    SELECT g.player_id, s.match_id, s.outcome
+    FROM shots s
+    JOIN events e USING (event_id)
+    JOIN stints g ON g.match_id = s.match_id AND g.team_id <> s.team_id
+                 AND g.family = 'goalkeeper' AND e.elapsed >= g.start AND e.elapsed < g."end"
+    WHERE s.shot_type <> 'Penalty' AND s.outcome IN ('Goal', 'Saved', 'Saved to Post')
+)
+GROUP BY {keys}
 """
+
 
 PLAYER_SEASONS = """
 CREATE TEMP TABLE player_seasons AS
@@ -191,8 +196,8 @@ def write_indicators(
     min_attempts: int = MIN_ATTEMPTS,
 ) -> None:
     """Add `player_seasons` and `indicators` to the tables found in a folder."""
-    connection.execute(COUNTS)
-    connection.execute(SHOTS_FACED)
+    connection.execute(f"CREATE TEMP TABLE counts AS {player_counts('player_id')}")
+    connection.execute(f"CREATE TEMP TABLE faced AS {shots_faced('player_id')}")
     connection.execute(PLAYER_SEASONS.format(min_minutes=min_minutes))
     values = " UNION ALL ".join(value_query(indicator) for indicator in INDICATORS)
     connection.execute(f"""

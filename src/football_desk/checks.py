@@ -19,6 +19,7 @@ KEYS = {
     "passes": "event_id",
     "player_seasons": "player_id",
     "indicators": "player_id, indicator",
+    "rank_stability": "family, indicator",
     "player_styles": "player_id, measure",
     "similar_players": "player_id, other_id",
     "team_seasons": "team_id",
@@ -105,6 +106,12 @@ RULES = {
     "The league table holds every scheduled match of every team": """
         SELECT team_id, matches FROM team_seasons
         WHERE matches <> 2 * (SELECT count(*) - 1 FROM teams)
+    """,
+    "Every ranking of players says whether it repeats": """
+        SELECT i.family, i.indicator, count(*) AS players, any_value(r.agreement)
+        FROM indicators i LEFT JOIN rank_stability r USING (family, indicator)
+        WHERE i.rank IS NOT NULL
+        GROUP BY ALL HAVING any_value(r.agreement) IS NULL AND count(*) >= 15
     """,
     "Every ranked outfield player is compared with the rest of the position": """
         WITH ranked AS (

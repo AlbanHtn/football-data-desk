@@ -12,6 +12,7 @@ from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.probabilities import SCHEMA, write_probabilities
+from football_desk.stability import write_stability
 from football_desk.styles import write_styles
 from football_desk.teams import write_teams
 
@@ -136,6 +137,7 @@ def past_results(*rows):
 def write_season(folder: Path, matches=None, missing=(RETURN_LEG,), past=None) -> None:
     write_tables(combine(matches or [frames()]), folder)
     write_indicators(connect(folder), folder, min_minutes=90, min_attempts=3)
+    write_stability(connect(folder), folder, draws=10)
     write_styles(connect(folder), folder, draws=10)
     write_teams(connect(folder), folder, missing)
     write_matches(connect(folder), folder, min_matches=2)
