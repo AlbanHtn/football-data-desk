@@ -20,6 +20,7 @@ football-desk = "football_desk.cli:main"
 dev = [
     "pytest",
     "ruff",
+    "vl-convert-python>=1.9.0.post1",
 ]
 
 [build-system]
