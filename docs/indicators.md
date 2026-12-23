@@ -60,3 +60,15 @@ The team indicators above, computed twice more with the same formulas.
 | `match_indicators` | This match alone | None |
 
 `before_matches` holds the league table on the eve of the match: matches, points, goals and place.
+
+## Probabilities
+
+`probabilities` holds one row per match and source. The three probabilities add up to one.
+
+| Source | Definition |
+|---|---|
+| `model` | Expected goals = league average at home or away x attack of the team x defence of the opponent, from the matches of the five previous years. Two independent Poisson distributions then give every score up to 10 goals |
+| `odds` | Inverse of the Bet365 odds, scaled to add up to one. Taken before the match, not at kick-off |
+| `naive` | Share of home wins, draws and away wins in Ligue 1 from 2010-11 to 2014-15 |
+
+Log loss is the average of -ln(probability given to the actual result).

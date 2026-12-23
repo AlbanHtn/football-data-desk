@@ -15,9 +15,13 @@ stray from play: Toulouse finished 17th with the 5th best xG created and the 7th
 after conceding 54 goals from chances worth 37, penalties aside. Each match has two views: what was
 known the day before, and what the match showed.
 
+Before each match, a small goals model gives the chances of a win, a draw and a loss. Over the season
+it clearly beats fixed frequencies (log loss 1.026 against 1.084) and stays behind the bookmaker's
+odds (1.016), by a gap that one season is too short to prove.
+
 ## How I know
 
-- Fifteen checks run at every build. If one fails, the previous base stays in place.
+- Seventeen checks run at every build. If one fails, the previous base stays in place.
 - The three missing matches are named, and found again by listing every fixture two teams should
   have played.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
@@ -29,6 +33,9 @@ known the day before, and what the match showed.
 - What is shown before a match only uses earlier dates. A test rewrites the later matches and expects
   the same page. A separate script walked through the calendar and found the same league places,
   goals and xG in all 734 pre-match situations of the season.
+- The model was set on the five seasons before 2015-16. Its forecasts were solved again with another
+  method on 59 matches: the largest gap is below one billionth. A second source gives the same date
+  and score for all 380 matches.
 - The app is run on the same kind of invented season, down to the page of every player in it.
 - The page [reports/quality.md](reports/quality.md) is rewritten by the build itself.
 
@@ -45,6 +52,8 @@ known the day before, and what the match showed.
   team indicators, xG conceded is the least stable.
 - What is known before a match says little about it: the xG difference to date correlates with the
   coming goal difference at 0.41, and at 0.19 without the matches of Paris.
+- The goals model knows nothing of injuries, transfers or stakes. On the last day it made Angers the
+  favourite against Toulouse, who were playing to stay up and won. It is no betting tool.
 - Goals prevented by a goalkeeper cannot be measured: the open data has no post-shot expected
   goals.
 
@@ -64,11 +73,18 @@ The download takes one file at a time, resumes where it stopped, and stores abou
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
 `appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
 `team_seasons`, `team_indicators`, `results`, `team_matches`, `match_indicators`, `before_matches`,
-`before_indicators`.
+`before_indicators`, `past_results`, `probabilities`.
+
+The probabilities need past results and odds from
+[football-data.co.uk](https://www.football-data.co.uk/francem.php). The site keeps them for private
+individuals and refuses bots, so nothing here downloads them: save by hand the Ligue 1 and Ligue 2
+files from 2010-11 to 2015-16 in `data/raw/football-data/`, under any names, then build. Without them
+the app works and leaves the probabilities out.
 
 ## Notes
 
-Data: [StatsBomb open data](https://github.com/statsbomb/open-data), under its own terms. No data
+Data: [StatsBomb open data](https://github.com/statsbomb/open-data) and
+[football-data.co.uk](https://www.football-data.co.uk), under their own terms. No data
 file is stored in this repository, and the tests use an invented match. Definitions are in
 [docs/indicators.md](docs/indicators.md). Choices and dead ends are in
 [docs/decisions.md](docs/decisions.md). Code under the MIT licence.

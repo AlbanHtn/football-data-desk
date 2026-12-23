@@ -124,3 +124,37 @@ are shown from the second match on, ranks only once both teams have ten matches 
 With 1 xG or more of advantage (110 matches), teams won 76% of the time and lost 8%. The page says
 who had the better chances, clearly from 1 xG, slightly from 0.5, and puts the result next to it.
 Penalties are left out of xG and listed on their own.
+
+## 2026-12-23: a goals model for the probabilities
+
+Three simple models were set on 2010-11 to 2014-15 (1,900 matches), then compared on 2015-16 (379
+matches with odds). Log loss, lower is better:
+
+| Source | 2010-15 | 2015-16 |
+|---|---|---|
+| Fixed frequencies | 1.071 | 1.088 |
+| Elo | 1.023 | 1.032 |
+| Goals, one attack and one defence rate per team | 1.023 | 1.026 |
+| Average of the two | 1.021 | 1.026 |
+| Odds, margin removed | 1.003 | 1.016 |
+
+No gap between the three models is larger than the noise. The goals model was kept because it also
+gives expected goals, which can be set against the xG after the match. The app shows 1.084 for fixed
+frequencies: it only uses the seasons since 2010, the comparison above used all those since 2000.
+
+## 2026-12-23: a match loses half its weight every 365 days
+
+Chosen on 2010-11 to 2014-15 among 180, 365 and 730 days (1.026, 1.023, 1.025). Ligue 1 and Ligue 2
+are fitted together, so promoted teams arrive with a history. Rates are pulled towards the average
+by 1.5 goals, which only matters for teams with few matches.
+
+## 2026-12-23: no xG in the probabilities
+
+No earlier season in the data has xG, so their weight cannot be learned before the season starts.
+Tried inside the season on 276 matches, on top of Elo, they add nothing measurable (-0.003 ± 0.008).
+
+## 2026-12-23: past results are saved by hand
+
+football-data.co.uk is free for private individuals but its robots file and its data page refuse
+bots and automated collection. A download command was dropped. The build reads the files if they are
+there and does without them otherwise.
