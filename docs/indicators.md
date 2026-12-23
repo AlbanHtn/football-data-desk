@@ -26,6 +26,9 @@ goal kicks and kick-offs.
 | Actions off the line | Goalkeepers. Claims, punches, sweeps and smothers |
 | Long passes completed | Goalkeepers. Completed / attempted passes of 35 yards or more |
 
+A ranking is fragile when the ranks of two random halves of the season correlate below 0.5. The
+values are in `rank_stability` and on the method page of the app.
+
 ## Playing style
 
 Outfield players with at least 900 minutes, compared inside their position group. High is neither

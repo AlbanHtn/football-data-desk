@@ -183,3 +183,25 @@ crossed the line; the build uses 1,000.
 They count habits, never success. Bases are balls received, passes and opponent passes rather than
 minutes, to lower the weight of possession. Passes into the box were dropped, as they mostly repeat
 crosses (0.81). Teammates are 7% of the five nearest players, against 4% by chance.
+
+## 2026-12-23: fragile ranks are marked, not removed
+
+Teams were only ranked on indicators that repeat; players had never been put to the same test. The
+matches of each player were split into two random halves, 300 times. The ranks correlate at 0.5 or
+more in 37 of the 63 rankings. The others say more about the season than about the player:
+
+- shots saved by goalkeepers: 0.05;
+- xG assisted: 0.11 to 0.37, central midfielders apart (0.58);
+- dribblers stopped: 0.15 to 0.40 in every group;
+- nine of the twelve indicators of centre backs.
+
+0.5 sits between the weakest team indicator kept (0.57) and the best one dropped (0.45). By the
+Spearman-Brown formula it means that two thirds of the differences over a full season are real.
+
+A fragile rank stays visible, because it did happen, but it is no longer picked as a strength or a
+weakness. This changed 237 of the 345 ranked pages, and 16 have nothing left to highlight. Removing
+the ranks, as for teams, would have left centre backs with three rankings. Giving a range for every
+rank was more precise but heavier to read.
+
+Four other draws of 2,000 splits give the same 26 fragile rankings. One of them, passes into the box
+for wingers, is just below the line (0.495 to 0.499).

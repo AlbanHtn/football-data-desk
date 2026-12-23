@@ -4,12 +4,16 @@
 
 ## The answer, so far
 
-The foundation holds. The base covers 377 of the 380 matches of Ligue 1 2015-16: 1,358,593 events
-and 574 players, 345 of them with at least 900 minutes. The goals counted in the events give back
-the official score of every match. Fifteen indicators are computed per player and ranked inside each
-position group, and nine per team. Twelve more describe how a player plays, whatever the level. A
-local app, in French, shows the rankings, a map of team styles and one page per player, per team and
-per match, and sets two players side by side.
+Partly. The counts hold together: the base covers 377 of the 380 matches of Ligue 1 2015-16, with
+1,358,593 events and 574 players, and the goals counted in the events give back the official score
+of every match. The ranks need more care. Fifteen indicators rank the 345 players with at least 900
+minutes inside each position group, which makes 63 rankings. In 37 of them the order of players
+holds from one random half of the season to the other. The 26 others, among them the shots saved by
+goalkeepers, are marked as fragile and never called a strength or a weakness.
+
+A local app, in French, shows the rankings, a map of team styles and one page per player, per team
+and per match, and sets two players side by side. Twelve more measures describe how a player plays,
+whatever the level.
 
 The map puts Paris and Lyon together, short passes and high pressing, and shows how far results can
 stray from play: Toulouse finished 17th with the 5th best xG created and the 7th best xG conceded,
@@ -25,7 +29,7 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
 
 ## How I know
 
-- Eighteen checks run at every build. If one fails, the previous base stays in place.
+- Nineteen checks run at every build. If one fails, the previous base stays in place.
 - The three missing matches are named, and found again by listing every fixture two teams should
   have played.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
@@ -33,6 +37,9 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
 - Every indicator is tested on an invented match counted by hand. Four surprising names were
   recounted from the source files, outside the base, with the same result. So were the figures of
   six teams.
+- A ranking of players is solid when the ranks of the two halves correlate at 0.5 or more, on average
+  over 300 random splits. Six indicators were recounted from the source files with another draw: the
+  largest gap is 0.03.
 - A team indicator is ranked only if it keeps the same order of teams from one random half of the
   season to the other. Goals minus xG do not: they are shown, never called a strength.
 - What is shown before a match only uses earlier dates. A test rewrites the later matches and expects
@@ -50,9 +57,13 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
 
 ## Where it breaks
 
+- The events are taken as the source recorded them. Nothing here compares them with video or with
+  another provider.
 - Six teams have one match fewer, so their totals are not the official ones.
 - The season is old. Open data imposes the year, not the method. With a single season, nothing here
   shows that a rank would repeat the year after.
+- A solid rank may still owe something to the team, which is the same in both halves. Near 0.5 the
+  verdict is uncertain: with a few dozen players, these correlations are known within about 0.1.
 - Position labels follow the formation, not the role. Attacking midfielders are ranked with
   wingers, because only ten players with 900 minutes are mainly attacking midfielders.
 - Playing for a team that keeps the ball inflates progressive passes: among centre backs and
@@ -87,8 +98,9 @@ uv run pytest
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,
 `appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
-`player_styles`, `similar_players`, `team_seasons`, `team_indicators`, `results`, `team_matches`,
-`match_indicators`, `before_matches`, `before_indicators`, `past_results`, `probabilities`.
+`rank_stability`, `player_styles`, `similar_players`, `team_seasons`, `team_indicators`, `results`,
+`team_matches`, `match_indicators`, `before_matches`, `before_indicators`, `past_results`,
+`probabilities`.
 
 The probabilities need past results and odds from
 [football-data.co.uk](https://www.football-data.co.uk/francem.php). The site keeps them for private
