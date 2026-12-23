@@ -84,6 +84,26 @@ The team indicators above, computed twice more with the same formulas.
 
 `before_matches` holds the league table on the eve of the match: matches, points, goals and place.
 
+## Match weeks
+
+| Table | Holds |
+|---|---|
+| `rounds` | First and last day of each match week |
+| `round_matches` | Every match, with the report it belongs to and the chance the model gave to its result |
+| `round_tables` | The league table on the last evening, and the place in the report before |
+| `round_facts` | What is worth telling, in order |
+| `round_players` | The highest total of the match week: chances (xG shot or set up in open play), balls won, dribbles completed, progressive passes and carries |
+
+A match played more than three days after the middle date of its week was put back. It joins the
+first report that closes after it, and the last report closes the season.
+
+| Fact, in order | Rule | Count over the season |
+|---|---|---|
+| Unexpected result | The model gave it less than 20% | 23 |
+| Result against the chances | At least 1 xG more than the opponent, without winning | 26 |
+| Streak that starts or ends | 4 wins, 4 defeats, 8 without defeat, 7 without a win. One per team | 90 |
+| Move in the table | 3 places since the report before, from match week 10 | 48 |
+
 ## Probabilities
 
 `probabilities` holds one row per match and source. The three probabilities add up to one.

@@ -43,6 +43,12 @@ page = st.navigation(
             help="Les forces, la faiblesse et le style d'une équipe.",
         ),
         st.Page(
+            "app_pages/round.py",
+            title="Journée",
+            url_path="journee",
+            help="Le rapport d'une journée : faits marquants, résultats, classement, joueurs.",
+        ),
+        st.Page(
             "app_pages/matches.py",
             title="Matchs",
             url_path="matchs",

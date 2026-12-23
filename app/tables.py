@@ -53,6 +53,14 @@ def match_sheet(home: str, away: str) -> queries.MatchSheet | None:
     return _read("match_sheet", built_at(), home, away)
 
 
+def match_weeks() -> list[int]:
+    return _read("match_weeks", built_at())
+
+
+def round_sheet(week: int) -> queries.RoundSheet:
+    return _read("round_sheet", built_at(), week)
+
+
 def probability_scores() -> list[dict]:
     return _read("probability_scores", built_at())
 

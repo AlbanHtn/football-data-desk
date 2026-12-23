@@ -12,8 +12,8 @@ holds from one random half of the season to the other. The 26 others, among them
 goalkeepers, are marked as fragile and never called a strength or a weakness.
 
 A local app, in French, shows the rankings, a map of team styles and one page per player, per team
-and per match, and sets two players side by side. Twelve more measures describe how a player plays,
-whatever the level.
+and per match, and sets two players side by side. A report sums up each match week. Twelve more
+measures describe how a player plays, whatever the level.
 
 The map puts Paris and Lyon together, short passes and high pressing, and shows how far results can
 stray from play: Toulouse finished 17th with the 5th best xG created and the 7th best xG conceded,
@@ -29,7 +29,7 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
 
 ## How I know
 
-- Nineteen checks run at every build. If one fails, the previous base stays in place.
+- Twenty checks run at every build. If one fails, the previous base stays in place.
 - The three missing matches are named, and found again by listing every fixture two teams should
   have played.
 - Minutes are read from the events, then compared with the team sheets of the source. The gaps
@@ -45,6 +45,9 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
 - What is shown before a match only uses earlier dates. A test rewrites the later matches and expects
   the same page. A separate script walked through the calendar and found the same league places,
   goals and xG in all 734 pre-match situations of the season.
+- The report of a match week stops on its last evening. League tables, streaks and moves of the 38
+  reports were recounted from the source files by a separate script, with no difference; so were the
+  best players of 13 match weeks in three domains out of four.
 - The model was set on the five seasons before 2015-16. Its forecasts were solved again with another
   method on 59 matches: the largest gap is below one billionth. A second source gives the same date
   and score for all 380 matches.
@@ -75,6 +78,8 @@ indicators: first of 71 for dribbles completed, 65th for losses](docs/player.png
   coming goal difference at 0.41, and at 0.19 without the matches of Paris.
 - The goals model knows nothing of injuries, transfers or stakes. On the last day it made Angers the
   favourite against Toulouse, who were playing to stay up and won. It is no betting tool.
+- What a match week report calls worth telling follows fixed thresholds chosen by reading, not
+  tuned. Streaks ignore the season before.
 - Similar players are similar for one season and inside one position group. Centre backs are the
   hardest to tell apart. A name close to the 50% line can enter or leave with another draw.
 - Goals prevented by a goalkeeper cannot be measured: the open data has no post-shot expected
@@ -100,7 +105,7 @@ writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `playe
 `appearances`, `stints`, `events`, `shots`, `passes`, `player_seasons`, `indicators`,
 `rank_stability`, `player_styles`, `similar_players`, `team_seasons`, `team_indicators`, `results`,
 `team_matches`, `match_indicators`, `before_matches`, `before_indicators`, `past_results`,
-`probabilities`.
+`probabilities`, `rounds`, `round_matches`, `round_tables`, `round_facts`, `round_players`.
 
 The probabilities need past results and odds from
 [football-data.co.uk](https://www.football-data.co.uk/francem.php). The site keeps them for private

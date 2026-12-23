@@ -205,3 +205,21 @@ rank was more precise but heavier to read.
 
 Four other draws of 2,000 splits give the same 26 fragile rankings. One of them, passes into the box
 for wingers, is just below the line (0.495 to 0.499).
+
+## 2026-12-23: a match week report, with players as plain facts
+
+The report holds the facts worth telling, the results, the league table and the best players. Facts
+come from fixed rules, listed in [indicators.md](indicators.md), and the page shows six at most.
+
+The place of players was the open question. From one match to the next, the totals of a player
+correlate at 0.29 to 0.42 depending on the domain (7,395 pairs of matches of 60 minutes or more). A
+great match says little about the following one. So the report gives the highest raw total in four
+domains, without a mark. A team of the week was set aside: it needs weights nobody can justify, and
+the project gives no overall mark to players. Leaving players out was the third option.
+
+A streak is told when it starts and when it ends, not every week: Paris went 27 matches without
+defeat and would have filled most reports. Match week 2 has nothing to tell and the page says so.
+
+Five matches were put back. The report of their own week lists them as not played yet, and they
+count in the next one. Reading the table of a week from the match week number would have used
+results that came up to a month later.

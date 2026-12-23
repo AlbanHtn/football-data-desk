@@ -19,6 +19,7 @@ sys.path.insert(0, str(APP))
 import labels  # noqa: E402
 from label_places import box, overlap, sides  # noqa: E402
 from match_sheet import minute, verdict, whole_percents  # noqa: E402
+from round_sheet import fact_words, period  # noqa: E402
 from sheet import comparison, highlights  # noqa: E402
 from team_sheet import reading  # noqa: E402
 
@@ -176,6 +177,40 @@ def test_verdict_compares_chances_and_result(xg, score, said):
 )
 def test_minutes_follow_the_usual_count(period, raw, said):
     assert minute({"period": period, "minute": raw}).startswith(said)
+
+
+def test_every_match_week_has_a_report(app, home):
+    app.run()
+    app.switch_page("app_pages/round.py").run()
+    assert not app.exception
+    assert "Journée 27" in app.html[0].value
+    assert app.dataframe[0].value["score"].to_list() == ["2 – 1"]
+    assert "P110" in app.html[1].value
+    # The only match of that week has no events.
+    app.selectbox(key="numero").select(1).run()
+    assert not app.exception
+    assert "T2 0 – 0 T1" in app.caption[0].value
+
+
+def test_facts_are_told_in_words():
+    match = {"home": "A", "away": "B", "home_score": 0, "away_score": 1}
+    fact = match | {"kind": "result", "surprise": True, "against_chances": True}
+    fact |= {"p_home": 0.664, "p_draw": 0.213, "p_away": 0.123}
+    title, said = fact_words(fact | {"home_xg": 1.35, "away_xg": 0.17})
+    assert title == "A 0 – 1 B"
+    assert (
+        said == "Le modèle donnait 12\u202f% à ce résultat. A a eu 1,4 xG contre 0,2, et a perdu."
+    )
+    streak = {"kind": "streak", "team": "A", "streak": "winless", "starts": False, "length": 7}
+    assert fact_words(streak)[1] == "Fin d'une série de 7 matchs sans victoire."
+    move = {"kind": "move", "team": "A", "place_before": 5, "place": 8}
+    assert fact_words(move)[0] == "A perd 3 places"
+
+
+def test_the_dates_of_a_week_read_well():
+    assert period(date(2016, 3, 18), date(2016, 3, 20)) == "du 18 au 20 mars 2016"
+    assert period(date(2015, 10, 30), date(2015, 11, 1)).endswith("1<sup>er</sup> novembre 2015")
+    assert period(date(2016, 5, 14), date(2016, 5, 14)) == "le 14 mai 2016"
 
 
 PAST = past_results(

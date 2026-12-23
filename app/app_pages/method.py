@@ -2,8 +2,18 @@ import altair as alt
 import streamlit as st
 import tables
 from labels import FAMILIES, INDICATORS, number
+from round_sheet import MOST_FACTS
+from round_sheet import STREAKS as STREAK_WORDS
 from sheet import STYLE
 
+from football_desk.rounds import (
+    CLEAR_GAP,
+    PLACES,
+    PLACES_FROM_WEEK,
+    POSTPONED_AFTER,
+    STREAKS,
+    SURPRISE,
+)
 from football_desk.stability import DRAWS, MIN_AGREEMENT
 
 SOURCES = {
@@ -69,6 +79,20 @@ st.caption(
     "solides ; un 0,50 sans gras est juste sous le seuil. Près de lui, le verdict est incertain : "
     "avec quelques dizaines de joueurs, ces valeurs sont connues à 0,1 près environ. Un rang "
     "solide peut aussi tenir à l'équipe, la même des deux côtés."
+)
+
+st.subheader("Le rapport de journée")
+lengths = ", ".join(f"{least} {STREAK_WORDS[name]}" for name, (_, least) in STREAKS.items())
+st.markdown(
+    f"« L'essentiel » suit des règles fixes et montre {MOST_FACTS} faits au plus, dans cet "
+    "ordre :\n"
+    f"- un résultat à qui le modèle donnait moins de {100 * SURPRISE:.0f}\u202f%, ou une équipe "
+    f"qui ne gagne pas avec au moins {number(CLEAR_GAP)} xG de plus que l'autre ;\n"
+    f"- une série qui commence ou s'arrête : {lengths} ;\n"
+    f"- {PLACES} places gagnées ou perdues, à partir de la {PLACES_FROM_WEEK}e journée.\n\n"
+    "Ces seuils sont choisis à la lecture, pas optimisés. Les séries ne remontent pas à la saison "
+    f"d'avant. Un match joué plus de {POSTPONED_AFTER} jours après la date centrale de sa journée "
+    "est reporté : il compte dans le premier rapport qui suit."
 )
 
 st.subheader("Les joueurs proches")
