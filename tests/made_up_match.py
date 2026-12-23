@@ -75,6 +75,8 @@ def events():
     s = Script()
     s.add("Starting XI", 1, "00:00", HOME, tactics={"lineup": lineup(HOME)})
     s.add("Starting XI", 1, "00:00", AWAY, tactics={"lineup": lineup(AWAY)})
+    backwards = {"length": 10.0, "end_location": [50.0, 40.0]}
+    s.add("Pass", 1, "05:00", HOME, 107, location=[60.0, 40.0], **{"pass": backwards})
     s.add("Shot", 1, "10:00", HOME, 110, **goal(0.4))
     s.add("Own Goal Against", 1, "20:00", AWAY, 203)
     s.add("Own Goal For", 1, "20:00", HOME)

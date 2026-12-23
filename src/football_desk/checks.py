@@ -17,6 +17,8 @@ KEYS = {
     "events": "event_id",
     "shots": "event_id",
     "passes": "event_id",
+    "player_seasons": "player_id",
+    "indicators": "player_id, indicator",
 }
 
 RULES = {
@@ -71,6 +73,15 @@ RULES = {
         WHERE s.key_pass_id IS NOT NULL
           AND (p.event_id IS NULL OR p.assisted_shot_id <> s.event_id)
     """,
+    "Season totals per player add up to the shots and passes of the base": """
+        SELECT * FROM (
+            SELECT (SELECT sum(np_xg) FROM player_seasons) AS players_xg,
+                   (SELECT sum(xg) FROM shots WHERE shot_type <> 'Penalty') AS shots_xg,
+                   (SELECT sum(shots_on_target) FROM player_seasons) AS faced,
+                   (SELECT count(*) FROM shots WHERE shot_type <> 'Penalty'
+                    AND outcome IN ('Goal', 'Saved', 'Saved to Post')) AS on_target
+        ) WHERE abs(players_xg - shots_xg) > 0.001 OR faced <> on_target
+    """,
 }
 
 
@@ -82,9 +93,10 @@ class Result:
 
 def connect(folder: Path) -> duckdb.DuckDBPyConnection:
     connection = duckdb.connect()
-    for table in KEYS:
-        file = (folder / f"{table}.parquet").as_posix()
-        connection.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{file}')")
+    for file in sorted(folder.glob("*.parquet")):
+        connection.execute(
+            f"CREATE VIEW {file.stem} AS SELECT * FROM read_parquet('{file.as_posix()}')"
+        )
     return connection
 
 

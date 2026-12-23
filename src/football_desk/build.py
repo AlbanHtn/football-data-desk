@@ -5,9 +5,10 @@ from pathlib import Path
 
 import polars as pl
 
-from football_desk.checks import Result, run_checks
+from football_desk.checks import Result, connect, run_checks
 from football_desk.config import RAW_DIR, Competition
 from football_desk.download import matches_path, read_raw
+from football_desk.indicators import write_indicators
 from football_desk.parse import parse_match
 
 WORKERS = max(1, min(6, (os.cpu_count() or 2) - 2))
@@ -77,6 +78,7 @@ def build(competition: Competition) -> list[Result]:
     """Write the tables next to the current base and swap them in only if every check passes."""
     candidate = competition.base_dir.with_name(f"{competition.slug}.candidate")
     write_tables(build_tables(competition), candidate)
+    write_indicators(connect(candidate), candidate)
     results = run_checks(candidate, competition)
     failed = [r for r in results if r.failures]
     if failed:

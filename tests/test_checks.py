@@ -3,8 +3,9 @@ import polars as pl
 import pytest
 
 from football_desk.build import combine, write_tables
-from football_desk.checks import run_checks
+from football_desk.checks import connect, run_checks
 from football_desk.config import Competition
+from football_desk.indicators import write_indicators
 from football_desk.parse import parse_match
 
 INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(("T2", "T1", 1, "0-0"),))
@@ -13,14 +14,12 @@ INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(("T2", "T1",
 @pytest.fixture
 def tables():
     rows = parse_match(made_up.match(), made_up.lineups(), made_up.events())
-    rows["passes"] = [
-        {"event_id": "p", "match_id": 1, "assisted_shot_id": None, "player_id": 1, "team_id": 1}
-    ]
     return combine([{name: pl.DataFrame(r, infer_schema_length=None) for name, r in rows.items()}])
 
 
 def failed(tables, folder):
     write_tables(tables, folder)
+    write_indicators(connect(folder), folder)
     return [result.name for result in run_checks(folder, INVENTED) if result.failures]
 
 
