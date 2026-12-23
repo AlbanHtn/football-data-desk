@@ -1,0 +1,45 @@
+# Decisions
+
+## 2026-12-23: one old season, all of it
+
+StatsBomb open data holds every event of Ligue 1 2015-16. No open source does so for a recent
+season. The year is imposed by the data, the method is not. Premier League, Liga and Serie A of
+the same season would only need new settings.
+
+## 2026-12-23: source pinned to one commit
+
+The source repository is still edited, so files are fetched at a fixed commit and stored under its
+name. Two builds from the same commit read the same bytes. Moving to a newer commit is a one-line
+change and a full download.
+
+## 2026-12-23: minutes come from the events, in real time
+
+A half lasts until its `Half End` event, stoppage included. Scaling to 90 minutes was dropped:
+actions in stoppage time would count without their minutes.
+
+Dead end: reading minutes from the line-up files. They keep a sent-off player on the pitch until
+the final whistle, and lose a substitution that directly follows treatment off the pitch. They are
+now only a cross-check.
+
+Time spent off the pitch for treatment is not deducted. The quality report gives its weight.
+
+## 2026-12-23: seven position groups
+
+Goalkeeper, centre back, full back, central midfielder, attacking midfielder, winger, striker.
+
+Splitting defensive from central midfielders was dropped. The source label follows the formation:
+a move from 4-1-4-1 to 4-4-2 renames a player whose role may not have changed. A scout would find
+the split more telling, but the ranking would be less reliable.
+
+A player belongs to the group where they spent most minutes. Below 60% of their time there, they
+are shown as mixed.
+
+## 2026-12-23: 900 minutes to enter a ranking
+
+About ten full matches. 450 was too unstable, 1,800 would remove the substitutes and young players
+a scout looks for. Below 900 a player keeps a page, without ranks.
+
+## 2026-12-23: a failed build never replaces a good base
+
+Tables are written to a separate folder, checked there, and moved into place only if every check
+passes.
