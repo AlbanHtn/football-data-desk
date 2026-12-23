@@ -1,0 +1,124 @@
+"""Blocking checks. Each query returns the rows that break a rule; none may come back."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+
+from football_desk.config import Competition
+
+KEYS = {
+    "matches": "match_id",
+    "teams": "team_id",
+    "players": "player_id",
+    "squads": "match_id, player_id",
+    "appearances": "match_id, player_id",
+    "stints": "match_id, player_id, start",
+    "events": "event_id",
+    "shots": "event_id",
+    "passes": "event_id",
+}
+
+RULES = {
+    "Goals counted in the events equal the official score": """
+        WITH goals AS (
+            SELECT match_id, team_id, count(*) AS goals FROM events
+            WHERE (type = 'Shot' AND outcome = 'Goal') OR type = 'Own Goal For'
+            GROUP BY ALL
+        )
+        SELECT m.match_id, home_score, away_score, h.goals, a.goals
+        FROM matches m
+        LEFT JOIN goals h ON h.match_id = m.match_id AND h.team_id = home_team_id
+        LEFT JOIN goals a ON a.match_id = m.match_id AND a.team_id = away_team_id
+        WHERE coalesce(h.goals, 0) <> home_score OR coalesce(a.goals, 0) <> away_score
+    """,
+    "Eleven starters per team": """
+        SELECT match_id, team_id, count(*) FILTER (started) AS starters
+        FROM appearances GROUP BY ALL HAVING starters <> 11
+    """,
+    "Two teams per match, both from the fixture": """
+        SELECT m.match_id, count(DISTINCT a.team_id) AS teams
+        FROM matches m LEFT JOIN appearances a
+          ON a.match_id = m.match_id AND a.team_id IN (home_team_id, away_team_id)
+        GROUP BY ALL HAVING teams <> 2
+    """,
+    "Every player with an event is on the team sheet": """
+        SELECT DISTINCT match_id, team_id, player_id FROM events
+        WHERE player_id IS NOT NULL
+        EXCEPT SELECT match_id, team_id, player_id FROM squads
+    """,
+    "Team minutes equal eleven times the match, less the players lost": """
+        SELECT a.match_id, a.team_id, sum(minutes) AS total,
+               11 * any_value(duration) / 60 AS full_team,
+               sum(CASE WHEN exit_reason IN ('sent_off', 'injured_not_replaced')
+                        THEN (duration - "end") / 60 ELSE 0 END) AS lost
+        FROM appearances a JOIN matches m USING (match_id)
+        GROUP BY ALL HAVING abs(total - (full_team - lost)) > 0.01
+    """,
+    "Spells by position add up to the minutes played": """
+        SELECT match_id, player_id, any_value(a.minutes) AS minutes, sum(s.minutes) AS spells
+        FROM appearances a LEFT JOIN stints s USING (match_id, player_id)
+        GROUP BY ALL HAVING spells IS NULL OR abs(any_value(a.minutes) - spells) > 0.01
+    """,
+    "No player acts before coming on or after going off": """
+        SELECT e.match_id, e.player_id, e.type, e.elapsed, a.start, a."end"
+        FROM events e LEFT JOIN appearances a USING (match_id, player_id)
+        WHERE e.player_id IS NOT NULL AND e.type <> 'Bad Behaviour'
+          AND (a.player_id IS NULL OR e.elapsed < a.start - 1 OR e.elapsed > a."end" + 1)
+    """,
+    "Every assisted shot points back to its pass": """
+        SELECT s.event_id FROM shots s LEFT JOIN passes p ON p.event_id = s.key_pass_id
+        WHERE s.key_pass_id IS NOT NULL
+          AND (p.event_id IS NULL OR p.assisted_shot_id <> s.event_id)
+    """,
+}
+
+
+@dataclass(frozen=True)
+class Result:
+    name: str
+    failures: list[tuple]
+
+
+def connect(folder: Path) -> duckdb.DuckDBPyConnection:
+    connection = duckdb.connect()
+    for table in KEYS:
+        file = (folder / f"{table}.parquet").as_posix()
+        connection.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{file}')")
+    return connection
+
+
+def missing_fixtures(connection: duckdb.DuckDBPyConnection) -> set[tuple[str, str]]:
+    """Every team meets every other at home once; return the fixtures without a match."""
+    return set(
+        connection.execute("""
+            SELECT h.team, a.team FROM teams h JOIN teams a ON h.team_id <> a.team_id
+            ANTI JOIN matches m ON m.home_team_id = h.team_id AND m.away_team_id = a.team_id
+        """).fetchall()
+    )
+
+
+def run_checks(folder: Path, competition: Competition) -> list[Result]:
+    connection = connect(folder)
+    (matches,) = connection.execute("SELECT count(*) FROM matches").fetchone()
+    expected_missing = {(home, away) for home, away, _, _ in competition.missing}
+    results = [
+        Result(
+            f"{competition.expected_matches} matches",
+            [] if matches == competition.expected_matches else [(matches,)],
+        ),
+        Result(
+            "The fixtures without a match are the ones named in the settings",
+            sorted(missing_fixtures(connection) ^ expected_missing),
+        ),
+    ]
+    duplicates = [
+        (table, *row)
+        for table, key in KEYS.items()
+        for row in connection.execute(
+            f"SELECT {key}, count(*) FROM {table} GROUP BY ALL HAVING count(*) > 1"
+        ).fetchall()
+    ]
+    results.append(Result("No duplicated key in any table", duplicates))
+    results += [Result(name, connection.execute(sql).fetchall()) for name, sql in RULES.items()]
+    return results

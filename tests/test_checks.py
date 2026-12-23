@@ -1,0 +1,56 @@
+import made_up_match as made_up
+import polars as pl
+import pytest
+
+from football_desk.build import combine, write_tables
+from football_desk.checks import run_checks
+from football_desk.config import Competition
+from football_desk.parse import parse_match
+
+INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(("T2", "T1", 1, "0-0"),))
+
+
+@pytest.fixture
+def tables():
+    rows = parse_match(made_up.match(), made_up.lineups(), made_up.events())
+    rows["passes"] = [
+        {"event_id": "p", "match_id": 1, "assisted_shot_id": None, "player_id": 1, "team_id": 1}
+    ]
+    return combine([{name: pl.DataFrame(r, infer_schema_length=None) for name, r in rows.items()}])
+
+
+def failed(tables, folder):
+    write_tables(tables, folder)
+    return [result.name for result in run_checks(folder, INVENTED) if result.failures]
+
+
+def test_the_invented_match_passes_every_check(tables, tmp_path):
+    assert failed(tables, tmp_path) == []
+
+
+def test_a_wrong_score_is_caught(tables, tmp_path):
+    tables["matches"] = tables["matches"].with_columns(home_score=pl.lit(3))
+    assert failed(tables, tmp_path) == ["Goals counted in the events equal the official score"]
+
+
+def test_wrong_minutes_are_caught(tables, tmp_path):
+    tables["appearances"] = tables["appearances"].with_columns(
+        minutes=pl.when(pl.col("player_id") == 112).then(95.0).otherwise("minutes")
+    )
+    assert "Team minutes equal eleven times the match, less the players lost" in failed(
+        tables, tmp_path
+    )
+
+
+def test_a_repeated_event_is_caught(tables, tmp_path):
+    tables["events"] = pl.concat([tables["events"], tables["events"].tail(1)])
+    assert failed(tables, tmp_path) == ["No duplicated key in any table"]
+
+
+def test_only_the_sent_off_player_differs_from_the_team_sheet(tables):
+    gap = (
+        tables["squads"]
+        .join(tables["appearances"], on=["match_id", "player_id"])
+        .filter((pl.col("listed_minutes") - pl.col("minutes")).abs() > 0.05)
+    )
+    assert gap["player_id"].to_list() == [206]
