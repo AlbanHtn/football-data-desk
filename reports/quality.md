@@ -29,6 +29,7 @@ The build stops, and keeps the previous base, if any of these fails.
 | The past results give every match of the season the same date and score | pass |
 | Every match has a probability from the model, and each source adds up to one | pass |
 | What is known before a match stops the day before | pass |
+| The report of a match week holds the matches played by its last evening, and no other | pass |
 
 ## What is missing
 

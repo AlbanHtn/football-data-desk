@@ -11,6 +11,7 @@ from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.probabilities import SCHEMA, write_probabilities
+from football_desk.rounds import write_rounds
 from football_desk.stability import write_stability
 from football_desk.styles import write_styles
 from football_desk.teams import write_teams
@@ -35,6 +36,7 @@ def failed(tables, folder, past=NO_RESULTS):
     write_teams(connect(folder), folder, INVENTED.missing)
     write_matches(connect(folder), folder)
     write_probabilities(connect(folder), folder, past, INVENTED)
+    write_rounds(connect(folder), folder)
     return [result.name for result in run_checks(folder, INVENTED) if result.failures]
 
 

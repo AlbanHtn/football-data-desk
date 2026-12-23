@@ -12,6 +12,7 @@ from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.probabilities import read_past_results, write_probabilities
+from football_desk.rounds import write_rounds
 from football_desk.stability import write_stability
 from football_desk.styles import write_styles
 from football_desk.teams import write_teams
@@ -90,6 +91,7 @@ def build(competition: Competition) -> list[Result]:
     write_matches(connect(candidate), candidate)
     past = read_past_results(PAST_RESULTS_DIR, competition.other_names)
     write_probabilities(connect(candidate), candidate, past, competition)
+    write_rounds(connect(candidate), candidate)
     results = run_checks(candidate, competition)
     failed = [r for r in results if r.failures]
     if failed:

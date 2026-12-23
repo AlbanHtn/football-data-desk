@@ -31,6 +31,11 @@ KEYS = {
     "before_indicators": "match_id, team_id, indicator",
     "past_results": "division, match_date, home, away",
     "probabilities": "home_team_id, away_team_id, source",
+    "rounds": "match_week",
+    "round_matches": "home_team_id, away_team_id",
+    "round_tables": "match_week, team_id",
+    "round_facts": "match_week, spot",
+    "round_players": "match_week, domain, match_id, player_id",
 }
 
 RULES = {
@@ -169,6 +174,31 @@ RULES = {
         LEFT JOIN before_matches b USING (match_id, team_id)
         WHERE coalesce(b.matches, 0) <> p.matches OR coalesce(b.goals, 0) <> p.goals
            OR abs(coalesce(b.np_xg, 0) - coalesce(c.np_xg, 0)) > 0.001
+    """,
+    "The report of a match week holds the matches played by its last evening, and no other": """
+        WITH sides AS (
+            SELECT match_date, home_team_id AS team_id, home_score - away_score AS difference
+            FROM results
+            UNION ALL SELECT match_date, away_team_id, away_score - home_score FROM results
+        ), played AS (
+            SELECT w.match_week, s.team_id, count(*) AS matches, sum(difference) AS difference,
+                   sum(CASE WHEN difference > 0 THEN 3 WHEN difference = 0 THEN 1 ELSE 0 END)
+                       AS points
+            FROM rounds w JOIN sides s ON s.match_date <= w.last_day GROUP BY ALL
+        ), told AS (
+            SELECT report_week, count(*) AS matches FROM round_matches GROUP BY report_week
+        )
+        SELECT match_week, team_id, p.points, t.points
+        FROM played p FULL JOIN round_tables t USING (match_week, team_id)
+        WHERE (p.matches, p.points, p.difference)
+              IS DISTINCT FROM (t.matches, t.points, t.goals - t.goals_against)
+        UNION ALL
+        SELECT w.match_week, NULL, sum(told.matches),
+               (SELECT count(*) FROM results r WHERE r.match_date <= w.last_day)
+        FROM rounds w JOIN told ON told.report_week <= w.match_week
+        GROUP BY w.match_week, w.last_day
+        HAVING sum(told.matches)
+               <> (SELECT count(*) FROM results r WHERE r.match_date <= w.last_day)
     """,
 }
 

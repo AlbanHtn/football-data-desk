@@ -52,6 +52,16 @@ class MatchSheet:
     probabilities: dict[str, dict]
 
 
+@dataclass(frozen=True)
+class RoundSheet:
+    week: dict
+    facts: list[dict]
+    matches: list[dict]
+    not_played: list[dict]
+    table: list[dict]
+    players: list[dict]
+
+
 def fetch(connection: duckdb.DuckDBPyConnection, sql: str, *parameters) -> list[dict]:
     cursor = connection.execute(sql, list(parameters))
     names = [column[0] for column in cursor.description]
@@ -370,6 +380,69 @@ def match_sheet(folder: Path, home: str, away: str) -> MatchSheet | None:
             own_goals=own_goals,
             sent_off=sent_off,
             probabilities={row["source"]: row for row in probabilities},
+        )
+
+
+def match_weeks(folder: Path) -> list[int]:
+    with connect(folder) as connection:
+        return [w["match_week"] for w in fetch(connection, "FROM rounds ORDER BY match_week")]
+
+
+ROUND_MATCHES = """
+    SELECT m.*, h.team AS home, a.team AS away, p.p_home, p.p_draw, p.p_away
+    FROM round_matches m
+    JOIN teams h ON h.team_id = m.home_team_id
+    JOIN teams a ON a.team_id = m.away_team_id
+    LEFT JOIN probabilities p ON p.home_team_id = m.home_team_id
+                             AND p.away_team_id = m.away_team_id AND p.source = 'model'
+"""
+
+
+def round_sheet(folder: Path, week: int) -> RoundSheet:
+    with connect(folder) as connection:
+        (found,) = fetch(connection, "FROM rounds WHERE match_week = ?", week)
+        return RoundSheet(
+            week=found,
+            facts=fetch(
+                connection,
+                f"""
+                SELECT f.*, t.team, m.* EXCLUDE (match_week, home_team_id, away_team_id)
+                FROM round_facts f
+                LEFT JOIN teams t USING (team_id)
+                LEFT JOIN ({ROUND_MATCHES}) m
+                  ON m.home_team_id = f.home_team_id AND m.away_team_id = f.away_team_id
+                WHERE f.match_week = ? ORDER BY f.spot
+                """,
+                week,
+            ),
+            matches=fetch(
+                connection,
+                f"{ROUND_MATCHES} WHERE report_week = ? ORDER BY match_date, home",
+                week,
+            ),
+            not_played=fetch(
+                connection,
+                f"{ROUND_MATCHES} WHERE m.match_week = ? AND report_week > ? ORDER BY home",
+                week,
+                week,
+            ),
+            table=fetch(
+                connection,
+                """
+                SELECT t.*, teams.team FROM round_tables t JOIN teams USING (team_id)
+                WHERE match_week = ? ORDER BY place, team
+                """,
+                week,
+            ),
+            players=fetch(
+                connection,
+                """
+                SELECT b.*, p.known_as AS player, t.team
+                FROM round_players b JOIN players p USING (player_id) JOIN teams t USING (team_id)
+                WHERE match_week = ? ORDER BY domain, player
+                """,
+                week,
+            ),
         )
 
 
