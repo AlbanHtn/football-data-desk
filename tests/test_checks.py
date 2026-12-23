@@ -4,12 +4,14 @@ import pytest
 
 from football_desk.build import combine, write_tables
 from football_desk.checks import connect, run_checks
-from football_desk.config import Competition
+from football_desk.config import Competition, MissingMatch
 from football_desk.indicators import write_indicators
+from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.teams import write_teams
 
-INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(("T2", "T1", 1, "0-0"),))
+RETURN_LEG = MissingMatch("T2", "T1", 1, "2016-01-10", "0-0")
+INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(RETURN_LEG,))
 
 
 @pytest.fixture
@@ -22,6 +24,7 @@ def failed(tables, folder):
     write_tables(tables, folder)
     write_indicators(connect(folder), folder)
     write_teams(connect(folder), folder, INVENTED.missing)
+    write_matches(connect(folder), folder)
     return [result.name for result in run_checks(folder, INVENTED) if result.failures]
 
 

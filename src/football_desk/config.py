@@ -10,6 +10,15 @@ REPORTS_DIR = Path("reports")
 
 
 @dataclass(frozen=True)
+class MissingMatch:
+    home: str
+    away: str
+    week: int
+    date: str
+    score: str
+
+
+@dataclass(frozen=True)
 class Competition:
     slug: str
     name: str
@@ -17,8 +26,8 @@ class Competition:
     season_id: int
     expected_matches: int
     scheduled_matches: int
-    # (home, away, match week, score) of the scheduled matches the source does not hold
-    missing: tuple[tuple[str, str, int, str], ...] = ()
+    # Scheduled matches the source does not hold
+    missing: tuple[MissingMatch, ...] = ()
 
     @property
     def base_dir(self) -> Path:
@@ -33,9 +42,9 @@ LIGUE_1 = Competition(
     expected_matches=377,
     scheduled_matches=380,
     missing=(
-        ("Bastia", "Gazélec Ajaccio", 14, "1-2"),
-        ("Saint-Étienne", "Paris Saint-Germain", 23, "0-2"),
-        ("Troyes", "Bordeaux", 36, "2-4"),
+        MissingMatch("Bastia", "Gazélec Ajaccio", 14, "2015-11-22", "1-2"),
+        MissingMatch("Saint-Étienne", "Paris Saint-Germain", 23, "2016-01-31", "0-2"),
+        MissingMatch("Troyes", "Bordeaux", 36, "2016-04-30", "2-4"),
     ),
 )
 

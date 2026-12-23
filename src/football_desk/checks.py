@@ -21,6 +21,11 @@ KEYS = {
     "indicators": "player_id, indicator",
     "team_seasons": "team_id",
     "team_indicators": "team_id, indicator",
+    "results": "home_team_id, away_team_id",
+    "team_matches": "match_id, team_id",
+    "match_indicators": "match_id, team_id, indicator",
+    "before_matches": "match_id, team_id",
+    "before_indicators": "match_id, team_id, indicator",
 }
 
 RULES = {
@@ -97,6 +102,31 @@ RULES = {
         SELECT team_id, matches FROM team_seasons
         WHERE matches <> 2 * (SELECT count(*) - 1 FROM teams)
     """,
+    "What is known before a match stops the day before": """
+        WITH sides AS (
+            SELECT match_id, match_date, home_team_id AS team_id FROM matches
+            UNION ALL SELECT match_id, match_date, away_team_id FROM matches
+        ), played AS (
+            SELECT s.match_id, s.team_id, count(r.match_date) AS matches,
+                   coalesce(sum(CASE WHEN r.home_team_id = s.team_id THEN r.home_score
+                                     ELSE r.away_score END), 0) AS goals
+            FROM sides s LEFT JOIN results r
+              ON r.match_date < s.match_date AND s.team_id IN (r.home_team_id, r.away_team_id)
+            GROUP BY ALL
+        ), chances AS (
+            SELECT s.match_id, s.team_id, sum(x.xg) AS np_xg
+            FROM sides s
+            JOIN matches m ON m.match_date < s.match_date
+            JOIN shots x ON x.match_id = m.match_id AND x.team_id = s.team_id
+            WHERE x.shot_type <> 'Penalty' GROUP BY ALL
+        )
+        SELECT p.match_id, p.team_id, p.matches, b.matches
+        FROM played p
+        LEFT JOIN chances c USING (match_id, team_id)
+        LEFT JOIN before_matches b USING (match_id, team_id)
+        WHERE coalesce(b.matches, 0) <> p.matches OR coalesce(b.goals, 0) <> p.goals
+           OR abs(coalesce(b.np_xg, 0) - coalesce(c.np_xg, 0)) > 0.001
+    """,
 }
 
 
@@ -128,7 +158,7 @@ def missing_fixtures(connection: duckdb.DuckDBPyConnection) -> set[tuple[str, st
 def run_checks(folder: Path, competition: Competition) -> list[Result]:
     connection = connect(folder)
     (matches,) = connection.execute("SELECT count(*) FROM matches").fetchone()
-    expected_missing = {(home, away) for home, away, _, _ in competition.missing}
+    expected_missing = {(m.home, m.away) for m in competition.missing}
     results = [
         Result(
             f"{competition.expected_matches} matches",

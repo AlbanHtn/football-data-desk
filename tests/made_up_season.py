@@ -7,7 +7,9 @@ import polars as pl
 
 from football_desk.build import combine, write_tables
 from football_desk.checks import connect
+from football_desk.config import MissingMatch
 from football_desk.indicators import write_indicators
+from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.teams import write_teams
 
@@ -103,11 +105,28 @@ def script():
     return s.events
 
 
-def write_season(folder: Path) -> None:
-    rows = parse_match(made_up.match(), made_up.lineups(), script())
-    write_tables(
-        combine([{name: pl.DataFrame(r, infer_schema_length=None) for name, r in rows.items()}]),
-        folder,
-    )
+RETURN_LEG = MissingMatch("T2", "T1", 1, "2016-01-10", "0-0")
+
+
+def frames(match_id=1, date="2016-02-27", home_score=2, away_score=1):
+    """The tables of one match; copies only differ by their identifiers, date and score."""
+    match = made_up.match() | {
+        "match_id": match_id,
+        "match_date": date,
+        "home_score": home_score,
+        "away_score": away_score,
+    }
+    rows = parse_match(match, made_up.lineups(), script())
+    tables = {name: pl.DataFrame(r, infer_schema_length=None) for name, r in rows.items()}
+    for name in ("events", "shots", "passes"):
+        tables[name] = tables[name].with_columns(
+            pl.col("event_id", "^(key_pass|assisted_shot)_id$") + f"-{match_id}"
+        )
+    return tables
+
+
+def write_season(folder: Path, matches=None, missing=(RETURN_LEG,)) -> None:
+    write_tables(combine(matches or [frames()]), folder)
     write_indicators(connect(folder), folder, min_minutes=90, min_attempts=3)
-    write_teams(connect(folder), folder, [("T2", "T1", 1, "0-0")])
+    write_teams(connect(folder), folder, missing)
+    write_matches(connect(folder), folder, min_matches=2)

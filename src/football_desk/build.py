@@ -9,6 +9,7 @@ from football_desk.checks import Result, connect, run_checks
 from football_desk.config import RAW_DIR, Competition
 from football_desk.download import matches_path, read_raw
 from football_desk.indicators import write_indicators
+from football_desk.matches import write_matches
 from football_desk.parse import parse_match
 from football_desk.teams import write_teams
 
@@ -81,6 +82,7 @@ def build(competition: Competition) -> list[Result]:
     write_tables(build_tables(competition), candidate)
     write_indicators(connect(candidate), candidate)
     write_teams(connect(candidate), candidate, competition.missing)
+    write_matches(connect(candidate), candidate)
     results = run_checks(candidate, competition)
     failed = [r for r in results if r.failures]
     if failed:

@@ -24,14 +24,15 @@ The build stops, and keeps the previous base, if any of these fails.
 | Season totals per player add up to the shots and passes of the base | pass |
 | Season totals per team add up to the shots and passes of the base | pass |
 | The league table holds every scheduled match of every team | pass |
+| What is known before a match stops the day before | pass |
 
 ## What is missing
 
 3 of the 380 scheduled matches are not in the source:
 
-- Bastia – Gazélec Ajaccio, match week 14, 1-2
-- Saint-Étienne – Paris Saint-Germain, match week 23, 0-2
-- Troyes – Bordeaux, match week 36, 2-4
+- Bastia – Gazélec Ajaccio, match week 14, 2015-11-22, 1-2
+- Saint-Étienne – Paris Saint-Germain, match week 23, 2016-01-31, 0-2
+- Troyes – Bordeaux, match week 36, 2016-04-30, 2-4
 
 6 teams therefore have one match fewer: Bastia, Bordeaux, Gazélec Ajaccio, Paris Saint-Germain, Saint-Étienne, Troyes.
 1 match carries no data version. Its events pass the same checks as the others.

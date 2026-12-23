@@ -84,8 +84,8 @@ def render(results: list[Result], competition: Competition, raw_dir: Path = RAW_
 
     checks = "\n".join(f"| {r.name} | {'fail' if r.failures else 'pass'} |" for r in results)
     missing = "\n".join(
-        f"- {home} – {away}, match week {week}, {score}"
-        for home, away, week, score in competition.missing
+        f"- {m.home} – {m.away}, match week {m.week}, {m.date}, {m.score}"
+        for m in competition.missing
     )
     families = "\n".join(
         f"| {family.replace('_', ' ')} | {pool.get(family, (0, 0))[0]} "
