@@ -7,7 +7,7 @@
 The foundation holds. The base covers 377 of the 380 matches of Ligue 1 2015-16: 1,358,593 events
 and 574 players, 345 of them with at least 900 minutes. The goals counted in the events give back
 the official score of every match. Fifteen indicators are computed per player and ranked inside each
-position group. The player page that will show them is still a private mock-up.
+position group. A local app, in French, shows the rankings and one page per player.
 
 ## How I know
 
@@ -18,6 +18,7 @@ position group. The player page that will show them is still a private mock-up.
   come from the team sheets, which keep 115 of the 116 players sent off on the pitch.
 - Every indicator is tested on an invented match counted by hand. Four surprising names were
   recounted from the source files, outside the base, with the same result.
+- The app is run on the same kind of invented season, down to the page of every player in it.
 - The page [reports/quality.md](reports/quality.md) is rewritten by the build itself.
 
 ## Where it breaks
@@ -40,6 +41,7 @@ Needs [uv](https://docs.astral.sh/uv/).
 uv sync
 uv run football-desk download
 uv run football-desk build
+uv run streamlit run app/streamlit_app.py
 uv run pytest
 ```
 

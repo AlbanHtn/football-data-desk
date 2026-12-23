@@ -62,3 +62,15 @@ team's share of passes is shown next to them.
 
 Below 30 attempts a rate has a value but no rank. It costs most on "dribblers
 stopped": 47 players lose their rank there, 21 of them strikers, about whom it says little.
+
+## 2026-12-23: the app only reads ready tables
+
+Every figure is computed by the build, checked there, and read as it is by the app. A page cannot
+show a number the checks have not seen, and it opens fast. The cost: a new minimum of minutes
+needs a new build, not a slider.
+
+## 2026-12-23: totals next to every value
+
+A rate built on 38 shots looks as solid as one built on 140 once both are ranks. The rankings and
+the player pages show the season totals behind each value. Players under 30 attempts are left out
+of the ranking table, and their number is given below it.
