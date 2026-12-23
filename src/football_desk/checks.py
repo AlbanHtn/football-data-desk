@@ -26,6 +26,8 @@ KEYS = {
     "match_indicators": "match_id, team_id, indicator",
     "before_matches": "match_id, team_id",
     "before_indicators": "match_id, team_id, indicator",
+    "past_results": "division, match_date, home, away",
+    "probabilities": "home_team_id, away_team_id, source",
 }
 
 RULES = {
@@ -101,6 +103,25 @@ RULES = {
     "The league table holds every scheduled match of every team": """
         SELECT team_id, matches FROM team_seasons
         WHERE matches <> 2 * (SELECT count(*) - 1 FROM teams)
+    """,
+    "The past results give every match of the season the same date and score": """
+        SELECT r.match_date, h.team, a.team, p.match_date, p.home_goals, p.away_goals
+        FROM results r
+        JOIN teams h ON h.team_id = r.home_team_id
+        JOIN teams a ON a.team_id = r.away_team_id
+        LEFT JOIN past_results p
+          ON p.home = h.team AND p.away = a.team AND p.match_date = r.match_date
+        WHERE (SELECT count(*) FROM past_results) > 0
+          AND (p.home_goals, p.away_goals) IS DISTINCT FROM (r.home_score, r.away_score)
+    """,
+    "Every match has a probability from the model, and each source adds up to one": """
+        SELECT r.home_team_id, r.away_team_id, p.source, p.p_home, p.p_draw, p.p_away
+        FROM results r LEFT JOIN probabilities p USING (home_team_id, away_team_id)
+        WHERE (SELECT count(*) FROM past_results) > 0
+        QUALIFY count(*) FILTER (source = 'model') OVER (PARTITION BY home_team_id, away_team_id)
+                <> 1
+             OR abs(p_home + p_draw + p_away - 1) > 1e-9
+             OR least(p_home, p_draw, p_away) < 0
     """,
     "What is known before a match stops the day before": """
         WITH sides AS (

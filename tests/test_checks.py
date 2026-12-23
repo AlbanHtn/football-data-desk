@@ -1,3 +1,5 @@
+from datetime import date
+
 import made_up_match as made_up
 import polars as pl
 import pytest
@@ -8,10 +10,13 @@ from football_desk.config import Competition, MissingMatch
 from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
+from football_desk.probabilities import SCHEMA, write_probabilities
 from football_desk.teams import write_teams
 
 RETURN_LEG = MissingMatch("T2", "T1", 1, "2016-01-10", "0-0")
-INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(RETURN_LEG,))
+INVENTED = Competition("invented", "Invented", 0, 0, 1, 2, missing=(RETURN_LEG,), division="L")
+
+NO_RESULTS = pl.DataFrame(schema=SCHEMA)
 
 
 @pytest.fixture
@@ -20,11 +25,12 @@ def tables():
     return combine([{name: pl.DataFrame(r, infer_schema_length=None) for name, r in rows.items()}])
 
 
-def failed(tables, folder):
+def failed(tables, folder, past=NO_RESULTS):
     write_tables(tables, folder)
     write_indicators(connect(folder), folder)
     write_teams(connect(folder), folder, INVENTED.missing)
     write_matches(connect(folder), folder)
+    write_probabilities(connect(folder), folder, past, INVENTED)
     return [result.name for result in run_checks(folder, INVENTED) if result.failures]
 
 
@@ -58,3 +64,17 @@ def test_only_the_sent_off_player_differs_from_the_team_sheet(tables):
         .filter((pl.col("listed_minutes") - pl.col("minutes")).abs() > 0.05)
     )
     assert gap["player_id"].to_list() == [206]
+
+
+def test_another_score_in_the_past_results_is_caught(tables, tmp_path):
+    (day,) = tables["matches"]["match_date"]
+    before = date(2015, 1, 1)
+    rows = [
+        ("L", before, "T1", "T2", 1, 0, None, None, None),
+        ("L", date(2016, 1, 10), "T2", "T1", 0, 0, None, None, None),
+        ("L", day, "T1", "T2", 0, 5, None, None, None),
+    ]
+    past = pl.DataFrame(rows, schema=SCHEMA, orient="row")
+    assert failed(tables, tmp_path, past) == [
+        "The past results give every match of the season the same date and score"
+    ]

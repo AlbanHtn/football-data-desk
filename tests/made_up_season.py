@@ -7,10 +7,11 @@ import polars as pl
 
 from football_desk.build import combine, write_tables
 from football_desk.checks import connect
-from football_desk.config import MissingMatch
+from football_desk.config import Competition, MissingMatch
 from football_desk.indicators import write_indicators
 from football_desk.matches import write_matches
 from football_desk.parse import parse_match
+from football_desk.probabilities import SCHEMA, write_probabilities
 from football_desk.teams import write_teams
 
 HOME, AWAY = made_up.HOME, made_up.AWAY
@@ -105,6 +106,7 @@ def script():
     return s.events
 
 
+LEAGUE = Competition("invented", "Invented", 0, 0, 1, 2, division="L")
 RETURN_LEG = MissingMatch("T2", "T1", 1, "2016-01-10", "0-0")
 
 
@@ -125,8 +127,15 @@ def frames(match_id=1, date="2016-02-27", home_score=2, away_score=1):
     return tables
 
 
-def write_season(folder: Path, matches=None, missing=(RETURN_LEG,)) -> None:
+def past_results(*rows):
+    """Date, home, away, goals and odds of matches of the invented league."""
+    return pl.DataFrame([("L", *row) for row in rows], schema=SCHEMA, orient="row")
+
+
+def write_season(folder: Path, matches=None, missing=(RETURN_LEG,), past=None) -> None:
     write_tables(combine(matches or [frames()]), folder)
     write_indicators(connect(folder), folder, min_minutes=90, min_attempts=3)
     write_teams(connect(folder), folder, missing)
     write_matches(connect(folder), folder, min_matches=2)
+    past = past_results() if past is None else past
+    write_probabilities(connect(folder), folder, past, LEAGUE)

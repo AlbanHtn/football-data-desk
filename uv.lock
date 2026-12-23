@@ -136,6 +136,7 @@ dependencies = [
     { name = "altair" },
     { name = "duckdb" },
     { name = "httpx" },
+    { name = "numpy" },
     { name = "polars" },
     { name = "streamlit" },
 ]
@@ -151,6 +152,7 @@ requires-dist = [
     { name = "altair", specifier = ">=6.4.0" },
     { name = "duckdb" },
     { name = "httpx" },
+    { name = "numpy" },
     { name = "polars" },
     { name = "streamlit", specifier = ">=1.57" },
 ]

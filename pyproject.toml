@@ -8,6 +8,7 @@ dependencies = [
     "altair>=6.4.0",
     "duckdb",
     "httpx",
+    "numpy",
     "polars",
     "streamlit>=1.57",
 ]
