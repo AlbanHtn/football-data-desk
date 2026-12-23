@@ -1,10 +1,11 @@
 """The app is run on the invented season; no page may need the real data."""
 
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
-from made_up_season import frames, write_season
+from made_up_season import frames, past_results, write_season
 from streamlit.testing.v1 import AppTest
 
 from football_desk.config import LIGUE_1
@@ -17,7 +18,7 @@ sys.path.insert(0, str(APP))
 
 import labels  # noqa: E402
 from label_places import box, overlap, sides  # noqa: E402
-from match_sheet import minute, verdict  # noqa: E402
+from match_sheet import minute, verdict, whole_percents  # noqa: E402
 from team_sheet import reading  # noqa: E402
 
 
@@ -163,6 +164,43 @@ def test_verdict_compares_chances_and_result(xg, score, said):
 )
 def test_minutes_follow_the_usual_count(period, raw, said):
     assert minute({"period": period, "minute": raw}).startswith(said)
+
+
+PAST = past_results(
+    (date(2015, 5, 1), "T1", "T2", 2, 0, 1.5, 4.0, 6.0),
+    (date(2015, 5, 8), "T2", "T1", 1, 1, 3.0, 3.0, 2.5),
+    (date(2015, 5, 15), "T1", "T2", 0, 1, 1.6, 4.0, 6.0),
+    (date(2016, 1, 10), "T2", "T1", 0, 0, 3.0, 3.0, 2.5),
+    (date(2016, 2, 27), "T1", "T2", 2, 1, 2.0, 4.0, 4.0),
+)
+
+
+def test_probabilities_show_before_the_match_and_on_the_method_page(tmp_path, monkeypatch):
+    write_season(tmp_path / LIGUE_1.base_dir, past=PAST)
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(str(APP / "streamlit_app.py"), default_timeout=30).run()
+    app.switch_page("app_pages/match.py").run()
+    app.selectbox(key="rencontre").select("T1 – T2").run()
+    assert not app.exception
+    # Odds of 2, 4 and 4 leave no margin.
+    page = app.html[0].value
+    assert "Les probabilités" in page and page.count("<strong>25\u202f%</strong>") >= 2
+    app.segmented_control(key="moment").select("Après le match").run()
+    assert "50\u202f% selon les cotes" in app.html[0].value
+    app.switch_page("app_pages/method.py").run()
+    assert not app.exception
+    assert app.dataframe[0].value["source"].to_list()
+    assert not any("{" in text.value for text in app.markdown)
+
+
+def test_method_page_opens_without_past_results(app):
+    app.run()
+    app.switch_page("app_pages/method.py").run()
+    assert not app.exception and app.info
+
+
+def test_whole_percents_add_up():
+    assert whole_percents({"p_home": 0.414, "p_draw": 0.293, "p_away": 0.293}) == [42, 29, 29]
 
 
 def test_missing_base_says_what_to_run(tmp_path, monkeypatch):

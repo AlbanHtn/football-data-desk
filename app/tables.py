@@ -43,3 +43,11 @@ def matches() -> list[dict]:
 
 def match_sheet(home: str, away: str) -> queries.MatchSheet | None:
     return _read("match_sheet", built_at(), home, away)
+
+
+def probability_scores() -> list[dict]:
+    return _read("probability_scores", built_at())
+
+
+def calibration() -> list[dict]:
+    return _read("calibration", built_at())

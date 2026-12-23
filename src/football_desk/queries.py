@@ -47,6 +47,7 @@ class MatchSheet:
     shots: list[dict]
     own_goals: list[dict]
     sent_off: list[dict]
+    probabilities: dict[str, dict]
 
 
 def fetch(connection: duckdb.DuckDBPyConnection, sql: str, *parameters) -> list[dict]:
@@ -318,6 +319,9 @@ def match_sheet(folder: Path, home: str, away: str) -> MatchSheet | None:
             """,
             match["match_id"],
         )
+        probabilities = fetch(
+            connection, "SELECT * FROM probabilities WHERE match_id = ?", match["match_id"]
+        )
         return MatchSheet(
             match=match,
             home=match_side(connection, match, match["home_team_id"], home),
@@ -326,4 +330,56 @@ def match_sheet(folder: Path, home: str, away: str) -> MatchSheet | None:
             shots=shots,
             own_goals=own_goals,
             sent_off=sent_off,
+            probabilities={row["source"]: row for row in probabilities},
+        )
+
+
+# One row per match and source, on the matches every source covers.
+JUDGED = """
+    SELECT p.*,
+           CASE WHEN r.home_score > r.away_score THEN 'home'
+                WHEN r.home_score = r.away_score THEN 'draw' ELSE 'away' END AS result,
+           CASE result WHEN 'home' THEN p_home WHEN 'draw' THEN p_draw ELSE p_away END AS given
+    FROM probabilities p JOIN results r USING (home_team_id, away_team_id)
+    QUALIFY count(*) OVER (PARTITION BY home_team_id, away_team_id) = 3
+"""
+
+
+def probability_scores(folder: Path) -> list[dict]:
+    """Log loss of each source, and its gap to the model with a 95% margin."""
+    with connect(folder) as connection:
+        return fetch(
+            connection,
+            f"""
+            WITH judged AS ({JUDGED})
+            SELECT s.source, count(*) AS matches, avg(-ln(s.given)) AS log_loss,
+                   avg((s.given = greatest(s.p_home, s.p_draw, s.p_away))::INT) AS best_guess,
+                   avg(ln(s.given) - ln(m.given)) AS model_minus_source,
+                   1.96 * stddev_samp(ln(s.given) - ln(m.given)) / sqrt(count(*)) AS margin
+            FROM judged s
+            JOIN judged m ON m.source = 'model' AND m.home_team_id = s.home_team_id
+                         AND m.away_team_id = s.away_team_id
+            GROUP BY s.source ORDER BY log_loss DESC
+            """,
+        )
+
+
+def calibration(folder: Path) -> list[dict]:
+    """What the model announced against what happened, the three results of a match together."""
+    with connect(folder) as connection:
+        return fetch(
+            connection,
+            f"""
+            WITH judged AS ({JUDGED}), announced AS (
+                SELECT p_home AS p, result = 'home' AS came FROM judged WHERE source = 'model'
+                UNION ALL SELECT p_draw, result = 'draw' FROM judged WHERE source = 'model'
+                UNION ALL SELECT p_away, result = 'away' FROM judged WHERE source = 'model'
+            )
+            SELECT count(*) AS cases, avg(p) AS announced, avg(came::INT) AS happened,
+                   1.96 * sqrt(avg(p * (1 - p)) / count(*)) AS margin
+            FROM announced
+            GROUP BY CASE WHEN p < 0.15 THEN 0 WHEN p < 0.25 THEN 1 WHEN p < 0.35 THEN 2
+                          WHEN p < 0.45 THEN 3 WHEN p < 0.6 THEN 4 ELSE 5 END
+            ORDER BY announced
+            """,
         )

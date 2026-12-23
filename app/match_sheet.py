@@ -41,6 +41,14 @@ MATCH_STYLE = f"""
   border-top:1px solid var(--line); }}
 .sheet .said li:first-child {{ border-top:0; }}
 .sheet .said .tag {{ color:var(--soft); font-size:12px; letter-spacing:.04em; padding-top:2px; }}
+.sheet .odds {{ display:grid; grid-template-columns:repeat(3,1fr); text-align:center;
+  row-gap:4px; }}
+.sheet .odds > :nth-child(3n+1) {{ text-align:left; }}
+.sheet .odds > :nth-child(3n) {{ text-align:right; }}
+.sheet .odds strong {{ font-size:20px; font-variant-numeric:tabular-nums; }}
+.sheet .bar {{ display:flex; gap:2px; height:10px; margin:4px 0 14px; }}
+.sheet .bar div:first-child {{ border-radius:4px 0 0 4px; }}
+.sheet .bar div:last-child {{ border-radius:0 4px 4px 0; }}
 .sheet .score {{ display:grid; grid-template-columns:1fr auto 1fr; gap:20px; align-items:start; }}
 .sheet .score > div:last-child {{ text-align:right; }}
 .sheet .score strong {{ font-size:20px; }}
@@ -147,6 +155,49 @@ def last_results(side: MatchSide, colour: str) -> str:
     )
 
 
+def whole_percents(row: dict) -> list[int]:
+    """Rounded so that the three add up to 100."""
+    exact = [100 * row[key] for key in ("p_home", "p_draw", "p_away")]
+    rounded = [int(value) for value in exact]
+    by_remainder = sorted(range(3), key=lambda i: rounded[i] - exact[i])
+    for i in by_remainder[: 100 - sum(rounded)]:
+        rounded[i] += 1
+    return rounded
+
+
+def probabilities(sheet: MatchSheet) -> str:
+    model, odds = sheet.probabilities.get("model"), sheet.probabilities.get("odds")
+    if model is None:
+        return ""
+    heads = (
+        f"{dot('home')}Victoire {html.escape(sheet.home.team)}",
+        "Nul",
+        f"{dot('away')}Victoire {html.escape(sheet.away.team)}",
+    )
+    blocks = []
+    for name, row in (("Le modèle de buts", model), ("Les cotes, marge retirée", odds)):
+        if row is None:
+            continue
+        shares = whole_percents(row)
+        values = "".join(f"<strong>{share}\u202f%</strong>" for share in shares)
+        colours = ("var(--home)", "#c9c9c5", "var(--away)")
+        bar = "".join(
+            f'<div style="width:{share}%; background:{colour}"></div>'
+            for share, colour in zip(shares, colours, strict=True)
+        )
+        blocks.append(
+            f'<h3>{name}</h3><div class="odds">{values}</div><div class="bar">{bar}</div>'
+        )
+    missing = "" if odds else " Pas de cote dans la source pour ce match."
+    return f"""<section><h2>Les probabilités</h2>
+  <div class="odds">{"".join(f'<span class="sub">{head}</span>' for head in heads)}</div>
+  {"".join(blocks)}
+  <p>Buts attendus par le modèle : {number(model["expected_home"], 1)} –
+  {number(model["expected_away"], 1)}.</p>
+  <p class="sub">Le modèle ne connaît que les buts des matchs passés, ni les absents ni l'enjeu.
+  Les cotes sont relevées un peu avant le match, pas au coup d'envoi.{missing}</p></section>"""
+
+
 def styles(sheet: MatchSheet) -> str:
     lines = []
     for _, side, colour in sides(sheet):
@@ -197,6 +248,7 @@ def before(sheet: MatchSheet) -> str:
 <section>{heading(sheet)}
   <p style="margin-top:12px">{met}</p>
   <p class="sub">Tout ce qui suit s'arrête à la veille du match.{without_rank}</p></section>
+{probabilities(sheet)}
 {cards}
 <div class="two">{last_results(sheet.home, "home")}{last_results(sheet.away, "away")}</div>
 <footer><p>Les derniers matchs sont un constat. Sur cette saison, une fois connu le parcours
@@ -230,6 +282,34 @@ def verdict(home: str, away: str, xg: tuple[float, float], score: tuple[int, int
     return f"{ahead} a eu {how} occasions {end}."
 
 
+def forecast_facts(sheet: MatchSheet, names: dict[int, str]) -> list[tuple[str, str]]:
+    model, odds = sheet.probabilities.get("model"), sheet.probabilities.get("odds")
+    if model is None:
+        return []
+    match = sheet.match
+    gap = match["home_score"] - match["away_score"]
+    index = 0 if gap > 0 else 1 if gap == 0 else 2
+    result = (
+        f"une victoire de {names[match['home_team_id']]}",
+        "un nul",
+        f"une victoire de {names[match['away_team_id']]}",
+    )[index]
+    market = f", {whole_percents(odds)[index]}\u202f% selon les cotes" if odds else ""
+    return [
+        (
+            "FAIT",
+            f"Avant le match, {result} avait {whole_percents(model)[index]}\u202f% de chances "
+            f"selon le modèle{market}.",
+        ),
+        (
+            "FAIT",
+            f"Buts attendus avant : {number(model['expected_home'], 1)} – "
+            f"{number(model['expected_away'], 1)}. xG du match, sans les penalties : "
+            f"{number(sheet.home.totals['np_xg'], 1)} – {number(sheet.away.totals['np_xg'], 1)}.",
+        ),
+    ]
+
+
 def facts(sheet: MatchSheet) -> list[tuple[str, str]]:
     names = {team_id: html.escape(side.team) for team_id, side, _ in sides(sheet)}
     home, away = sheet.home, sheet.away
@@ -244,6 +324,7 @@ def facts(sheet: MatchSheet) -> list[tuple[str, str]]:
             ),
         )
     ]
+    said += forecast_facts(sheet, names)
     open_shots = [s for s in sheet.shots if not s["penalty"]]
     if open_shots:
         best = max(open_shots, key=lambda s: s["xg"])

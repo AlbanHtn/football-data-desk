@@ -54,8 +54,18 @@ page = st.navigation(
             url_path="match",
             help="Ce qu'on savait avant un match, et ce qu'il a montré.",
         ),
+        st.Page(
+            "app_pages/method.py",
+            title="Méthode",
+            icon=":material/fact_check:",
+            url_path="methode",
+            help="Les sources, la vérification des probabilités et les limites.",
+        ),
     ],
     position="top",
 )
 page.run()
-st.caption("Données : StatsBomb Open Data, Ligue 1 2015-16.")
+st.caption(
+    "Données : StatsBomb Open Data, Ligue 1 2015-16. "
+    "Résultats passés et cotes : football-data.co.uk."
+)
