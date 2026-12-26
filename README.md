@@ -20,6 +20,9 @@ stray from play: Toulouse finished 17th with the 5th best xG created and the 7th
 after conceding 54 goals from chances worth 37, penalties aside. Each match has two views: what was
 known the day before, and what the match showed.
 
+[One recruitment case](https://albanhtn.github.io/recrutement/), in French, shows the base at work: who
+could replace Djibril Sidibé at Lille in the summer of 2016.
+
 Before each match, a small goals model gives the chances of a win, a draw and a loss. Over the season
 it clearly beats fixed frequencies (log loss 1.026 against 1.084) and stays behind the bookmaker's
 odds (1.016), by a gap that one season is too short to prove.
@@ -99,6 +102,9 @@ uv run pytest
 
 `uv run football-desk figure` draws the figure above, once the StatsBomb logo from their
 [media pack](https://statsbomb.com/media-pack/) is saved in `data/brand/`.
+
+`uv run football-desk case` prints the figures of the recruitment case. With `--page`, it checks the
+marked figures of a saved copy of the page.
 
 The download takes one file at a time, resumes where it stopped, and stores about 110 MB. The build
 writes Parquet tables to `data/base/ligue1-2015-16/`: `matches`, `teams`, `players`, `squads`,

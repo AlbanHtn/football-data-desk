@@ -223,3 +223,17 @@ defeat and would have filled most reports. Match week 2 has nothing to tell and 
 Five matches were put back. The report of their own week lists them as not played yet, and they
 count in the next one. Reading the table of a week from the match week number would have used
 results that came up to a month later.
+
+## 2026-12-26: a recruitment case, with the side of the full backs
+
+The similar players of Djibril Sidibé, a left back, are mostly right backs: Rafael, Hamari Traoré and
+Jérémy Pied, against Layvin Kurzawa alone on the left. The groups ignore the side. Splitting full
+backs in two would halve every ranking, so the side is only used as a filter in the case.
+
+The rule was written before the list was computed, though some ranks had been seen earlier. Eight
+variants change one thing at a time. Issiaga Sylla is first in eight lists out of nine and leaves the
+last one, which asks for 80% of the time on the left. Players level with the third place are all kept:
+in one variant, third place is shared by two players.
+
+The figures carry a mark in the page and `football-desk case --page` counts them again. Figures written
+in words, ages and contract dates are not covered.
